@@ -7,6 +7,7 @@ La app de celular (`/`) y la guía de 7 pasos (`/recorrido`) ya funcionan de pun
 | **Diego** (Milo: clips, animación, estados) | `MiloSlot` | `components/app/MiloSlot.tsx`, `components/milo/` | `npm run dev` y abrir `/`: Milo sale en el aviso del inicio, en la hoja del plan y en el botón central |
 | **Diego y Santiago D** (voz) | Banco de frases | `lib/milo-voz.ts` | Cada momento de la hoja de Milo usa `voz(momento, datos)` |
 | **Santiago D** (MCP y agentes) | `PuertoBelo` | `lib/puertos/belo-mcp.ts` (esqueleto con pasos), `lib/puertos/belo-simulado.ts` (referencia) | `BELO_MODO=mcp npm run dev` en local; la hoja de Milo llama a `/api/cotizar` y `/api/confirmar` |
+| **Santiago D** (conversación) | `responder()` | `lib/agente-chat.ts` (hoy por palabras clave) y `components/app/PanelMilo.tsx` | Tocar el botón de Milo: Hablar (voz del navegador), Escribir u Opciones |
 | **Santiago D** (agentes) | `POST /api/plan` | `lib/plan.ts`, `agents/decision/` | La hoja de Milo y el inicio usan lo que devuelve: decisión, eventos y recibo |
 | **Santiago B** (regresión) | `PuertoPrediccion` | `lib/prediccion/regresion.ts` (ejemplo), `lib/prediccion/index.ts` | `GET /api/prediccion?horizonte=3` y `npm test` |
 
@@ -42,3 +43,9 @@ El código de los agentes de Cambio, Plan y Alertas está en `agents/decision/` 
 | --- | --- |
 | `BELO_MODO=mcp` | Usa el MCP real de Belo (solo en local) |
 | `PREDICCION_MODELO` | Elige el modelo de `lib/prediccion/index.ts` |
+
+## El panel de Milo (qué es de quién)
+
+Al tocar el botón del centro se abre `components/app/PanelMilo.tsx` con tres formas de hablar: **Hablar** (reconocimiento de voz del navegador), **Escribir** (chat con sugerencias) y **Opciones** (botones). Las respuestas son cortas y salen de `lib/agente-chat.ts`; Santiago D la reemplaza por el agente real. **El muñeco de Milo (clips, estados, animación) es de Diego y no se toca:** la app solo lo muestra por `MiloSlot.tsx`. Ojo con los nombres de clase: `.milo` es de la mascota; no la uses para otra cosa.
+
+Los íconos de la app son propios (`components/app/iconos.tsx`), dibujados en SVG; no hay emojis.

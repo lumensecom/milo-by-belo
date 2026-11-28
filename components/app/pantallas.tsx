@@ -12,7 +12,8 @@ import type { CuentaBelo } from "@/lib/puertos/tipos";
 import type { ResultadoPlan } from "@/lib/plan";
 import type { Insight, Movimiento } from "@/lib/historial";
 import type { Tasa } from "@/lib/tasas";
-import { MiloMini } from "./MiloSlot";
+import { MiloBoton, MiloMini } from "./MiloSlot";
+import { Ico, type NombreIco } from "./iconos";
 import { Chip, Icono, Num } from "./ui";
 
 export type HistorialDatos = { aviso: string; movimientos: Movimiento[]; insights: Insight[] };
@@ -36,7 +37,7 @@ export interface Datos {
   aviso: (texto: string) => void;
 }
 
-const BANDERA: Record<string, string> = { USDT: "₮", ARGt: "🇦🇷", BRAt: "🇧🇷", MEXt: "🇲🇽", CHLt: "🇨🇱", PERt: "🇵🇪", COLt: "🇨🇴" };
+const ICO_MONEDA: Record<string, NombreIco> = { USDT: "tether-liso", ARGt: "argentina", BRAt: "brasil", MEXt: "mexico", CHLt: "chile", PERt: "peru", COLt: "colombia" };
 const dos = (n: number) => n.toLocaleString("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 function totalCop(cuenta: CuentaBelo, trm: number) {
@@ -46,7 +47,7 @@ function Cargando({ texto }: { texto: string }) {
   return <div className="cel-card"><div className="cel-fila" style={{ justifyContent: "flex-start", gap: 12 }}><span className="cel-gira" />{texto}</div></div>;
 }
 function Moneda({ m }: { m: string }) {
-  return <span className={`cel-mon ${m}`} style={{ fontSize: m === "USDT" || m === "USDC" ? "1rem" : "1.1rem" }}>{m === "USDT" ? "₮" : m === "USDC" ? "$" : "🇨🇴"}</span>;
+  return <span className="cel-mon-i"><Ico n={m === "USDT" ? "tether-liso" : m === "USDC" ? "cambio" : "colombia"} tam={42} /></span>;
 }
 function SeccionTitulo({ t, mas, onMas }: { t: string; mas?: string; onMas?: () => void }) {
   return <div className="b-sec"><h2>{t}</h2>{mas && <button onClick={onMas}>{mas} ›</button>}</div>;
@@ -67,12 +68,12 @@ export function Inicio({ plan, cuenta, historial, tasas, oculto, setOculto, abri
       </header>
 
       <section className="cel-card">
-        <div className="cel-fila"><span className="b-gris">Saldo disponible</span><span className="b-mon"><i>🇨🇴</i>COP</span></div>
+        <div className="cel-fila"><span className="b-gris">Saldo disponible</span><span className="b-mon"><Ico n="colombia" tam={30} />COP</span></div>
         <div className="cel-fila">
           <span className="b-saldo">{cuenta && plan ? (oculto ? "••••••" : <Num valor={total} formato={cop} className="b-saldo" />) : "—"}</span>
           <button className="b-ojo" onClick={() => setOculto(!oculto)} aria-label={oculto ? "Mostrar saldo" : "Ocultar saldo"}><Icono n={oculto ? "ojo-no" : "ojo"} tam={26} /></button>
         </div>
-        <div className="b-crece"><Icono n="tendencia" tam={18} /> Crece al 10 % <span className="b-usdt">₮</span></div>
+        <div className="b-crece"><Icono n="tendencia" tam={18} /> Crece al 10 % <Ico n="tether-liso" tam={24} /></div>
         <p className="cel-nota">{cuenta?.modo === "mcp" ? "Cuenta real de Belo." : "Cuenta de ejemplo: el precio de Belo y la TRM son reales."}</p>
       </section>
 
@@ -90,15 +91,15 @@ export function Inicio({ plan, cuenta, historial, tasas, oculto, setOculto, abri
       )}
 
       <div className="b-carrusel" role="list">
-        <button className="b-promo" role="listitem" onClick={() => aviso("Las recompensas se activan en la app de Belo.")}><span className="b-emo">🎁</span><div><b>Hasta 10 % en USDT</b><span>Tu saldo en USDT te da recompensas extra. Parte es un bono de campaña.</span></div><Icono n="flecha" tam={18} /></button>
-        <button className="b-promo" role="listitem" onClick={() => aviso("Las recompensas se activan en la app de Belo.")}><span className="b-emo">🪙</span><div><b>Oro en cada movimiento</b><span>Invita amigos, envía al exterior y gana recompensas.</span></div><Icono n="flecha" tam={18} /></button>
-        {primero && <button className="b-promo" role="listitem" onClick={() => ver("historial")}><span className="b-emo">🔎</span><div><b>{primero.titulo}</b><span>{primero.cifra} · datos de ejemplo</span></div><Icono n="flecha" tam={18} /></button>}
+        <button className="b-promo" role="listitem" onClick={() => aviso("Las recompensas se activan en la app de Belo.")}><span className="b-emo"><Ico n="regalo" tam={46} /></span><div><b>Hasta 10 % en USDT</b><span>Tu saldo en USDT te da recompensas extra. Parte es un bono de campaña.</span></div><Icono n="flecha" tam={18} /></button>
+        <button className="b-promo" role="listitem" onClick={() => aviso("Las recompensas se activan en la app de Belo.")}><span className="b-emo"><Ico n="oro" tam={46} /></span><div><b>Oro en cada movimiento</b><span>Invita amigos, envía al exterior y gana recompensas.</span></div><Icono n="flecha" tam={18} /></button>
+        {primero && <button className="b-promo" role="listitem" onClick={() => ver("historial")}><span className="b-emo"><Ico n="lupa" tam={46} /></span><div><b>{primero.titulo}</b><span>{primero.cifra} · datos de ejemplo</span></div><Icono n="flecha" tam={18} /></button>}
       </div>
 
       <SeccionTitulo t="Atajos" mas="Ver más" onMas={abrirMas} />
       <div className="b-atajos">
-        {([["🌎", "Transferencia mundial"], ["₮", "Enviar USDT"], ["🇻🇪", "Enviar bolívares"], ["▦", "Pagar en LATAM"]] as const).map(([e, t]) => (
-          <button key={t} className="b-atajo" onClick={() => aviso(`«${t}» lo hace la app de Belo.`)}><span className="b-ico">{e}</span>{t}</button>
+        {([["globo", "Transferencia mundial"], ["tether", "Enviar USDT"], ["venezuela", "Enviar bolívares"], ["qr", "Pagar en LATAM"]] as const).map(([e, t]) => (
+          <button key={t} className="b-atajo" onClick={() => aviso(`«${t}» lo hace la app de Belo.`)}><span className="b-ico"><Ico n={e} tam={52} /></span>{t}</button>
         ))}
       </div>
 
@@ -106,7 +107,7 @@ export function Inicio({ plan, cuenta, historial, tasas, oculto, setOculto, abri
       <div className="b-carrusel b-tasas" role="list">
         {tasas ? tasas.map((t) => (
           <div key={t.base} className="b-tasa" role="listitem">
-            <div className="cel-fila"><span className="b-tasa-n"><i>{BANDERA[t.base]}</i>{t.base === "USDT" ? "USDT" : t.base}</span><Icono n="flecha" tam={16} /></div>
+            <div className="cel-fila"><span className="b-tasa-n"><Ico n={ICO_MONEDA[t.base] ?? "cambio"} tam={32} />{t.base}</span><Icono n="flecha" tam={16} /></div>
             <div className="b-tasa-cols"><div><span className="b-gris">Vendes a</span><b>{dos(t.vendes)} <small>COLt</small></b></div><div><span className="b-gris">Compras a</span><b>{dos(t.compras)} <small>COLt</small></b></div></div>
           </div>
         )) : <div className="b-tasa"><span className="cel-gira" /> Leyendo las tasas…</div>}
@@ -115,8 +116,8 @@ export function Inicio({ plan, cuenta, historial, tasas, oculto, setOculto, abri
 
       <SeccionTitulo t="Descubre belo" />
       <div className="b-descubre">
-        <button className="b-desc" onClick={() => ver("alcancias")}><span className="b-emo g">🐷</span>Ahorra para tus metas mientras tu plata crece<Icono n="flecha" tam={18} /></button>
-        <button className="b-desc" onClick={abrirHoja}><span className="b-emo g">🐸</span>Milo: el plan de cada pago, con su costo frente a la TRM <Chip tono="morado">Nuevo</Chip></button>
+        <button className="b-desc" onClick={() => ver("alcancias")}><span className="b-emo g"><Ico n="cerdito" tam={56} /></span>Ahorra para tus metas mientras tu plata crece<Icono n="flecha" tam={18} /></button>
+        <button className="b-desc" onClick={abrirHoja}><span className="b-emo g mascota"><MiloBoton /></span>Milo: el plan de cada pago, con su costo frente a la TRM <Chip tono="morado">Nuevo</Chip></button>
       </div>
     </>
   );
@@ -131,7 +132,7 @@ export function MiDinero({ plan, cuenta, oculto, setOculto, abrirHoja, ver, avis
     <>
       <h1>Mi dinero</h1>
       <section className="cel-card">
-        <div className="cel-fila"><span className="b-gris">Saldo total</span><button className="b-mon" onClick={() => aviso("Cambiar la moneda de visualización se hace en la app de Belo.")}><i>🇨🇴</i>COP ⌄</button></div>
+        <div className="cel-fila"><span className="b-gris">Saldo total</span><button className="b-mon" onClick={() => aviso("Cambiar la moneda de visualización se hace en la app de Belo.")}><Ico n="colombia" tam={30} />COP ⌄</button></div>
         <div className="cel-fila"><span className="b-saldo">{oculto ? "••••••" : <Num valor={total} formato={cop} className="b-saldo" />}</span><button className="b-ojo" onClick={() => setOculto(!oculto)} aria-label={oculto ? "Mostrar saldo" : "Ocultar saldo"}><Icono n={oculto ? "ojo-no" : "ojo"} tam={26} /></button></div>
       </section>
 
@@ -147,18 +148,18 @@ export function MiDinero({ plan, cuenta, oculto, setOculto, abrirHoja, ver, avis
 
       <div className="b-label">RESERVADO</div>
       <button className="b-moneda" onClick={() => ver("alcancias")}>
-        <span className="cel-mon al">🐷</span>
+        <span className="cel-mon-i"><Ico n="cerdito" tam={42} /></span>
         <div className="grande"><b>Alcancías</b><Chip tono="morado">{cuenta.alcancias.length} activa{cuenta.alcancias.length === 1 ? "" : "s"}</Chip></div>
         <b><Ocultable oculto={oculto}>{cop(cuenta.alcancias.reduce((s, a) => s + a.montoCop, 0))}</Ocultable> ›</b>
       </button>
       <section className="b-moneda">
-        <span className="cel-mon al">🧾</span>
+        <span className="cel-mon-i"><Ico n="impuestos" tam={42} /></span>
         <div className="grande"><b>Apartado para impuestos</b><span className="cel-nota">Lo separa Milo, en dólares. Belo no lo bloquea. <Chip tono="morado">Nuevo</Chip></span></div>
         <b><Ocultable oculto={oculto}>{usd(imp)}</Ocultable></b>
       </section>
 
       <button className="b-banner" onClick={() => aviso("Agregar monedas se hace en la app de Belo.")}>
-        <div className="b-banner-top"><span className="b-banderas">🇧🇷🇦🇷🇲🇽🇨🇱🇨🇴🇧🇴<em>+6</em></span><span className="b-hasta">Hasta +14,24 %</span></div>
+        <div className="b-banner-top"><span className="b-banderas">{(["brasil", "argentina", "mexico", "chile", "colombia", "peru"] as const).map((n) => <Ico key={n} n={n} tam={30} />)}<em>+6</em></span><span className="b-hasta">Hasta +14,24 %</span></div>
         <h2>Agrega monedas y haz crecer tu dinero</h2>
         <p>Los rendimientos varían y parte puede ser un bono de campaña. Milo no los promete.</p>
       </button>
@@ -174,14 +175,14 @@ export function Tarjetas({ cuenta, aviso }: Datos) {
     <>
       <h1>Pide tu tarjeta</h1>
       <div className="b-tarjeta" aria-label="Tarjeta virtual global Visa Platinum">
-        <span className="b-t-global">🌍 Global</span><span className="b-t-belo">belo</span><span className="b-t-visa">VISA<small>Platinum</small></span>
+        <span className="b-t-global"><Ico n="exterior" tam={18} /> Global</span><span className="b-t-belo">belo</span><span className="b-t-visa">VISA<small>Platinum</small></span>
       </div>
       <p className="b-centro">Pide tu <b>tarjeta virtual global</b>, ideal para pagar en cualquier lugar del mundo.</p>
       <button className="cel-btn" onClick={() => aviso(puede ? "Pedir la tarjeta se hace en la app de Belo." : "Primero deposita más de 25 USDT en la app de Belo.")}>{puede ? "Pedir la tarjeta en Belo" : "Ir a depositar"}</button>
       <p className="b-centro cel-nota">{puede ? `Tu saldo de ${usd(usdt)} supera los 25 USDT que pide Belo.` : "Debes tener un saldo mayor a 25 USDT."}</p>
       <div className="b-feats">
-        {([["🌐", "Emitida en el exterior", "Para compras internacionales sin impuestos."], ["🌍", "Visa internacional", "Ideal para pagar suscripciones, usar al viajar y gastar en todo el mundo."], ["✅", "Lista al instante", "Es gratis y puedes usarla apenas la pidas."], ["💳", "Disponible en Google Pay", "Agrégala a Wallet y paga acercando tu teléfono en las tiendas."]] as const).map(([e, t, s]) => (
-          <div key={t} className="b-feat"><span className="b-ico">{e}</span><div><b>{t}</b><span>{s}</span></div></div>
+        {([["exterior", "Emitida en el exterior", "Para compras internacionales sin impuestos."], ["globo", "Visa internacional", "Ideal para suscripciones, viajes y gastos en todo el mundo."], ["instante", "Lista al instante", "Es gratis y la usas apenas la pidas."], ["gpay", "Disponible en Google Pay", "Agrégala a Wallet y paga con tu teléfono."]] as const).map(([e, t, s]) => (
+          <div key={t} className="b-feat"><span className="b-ico"><Ico n={e as NombreIco} tam={40} /></span><div><b>{t}</b><span>{s}</span></div></div>
         ))}
       </div>
       <p className="cel-nota">La tarjeta funciona en dólares. Belo informa que no es una entidad del sistema financiero regulado de Colombia. Milo no maneja tarjetas: el MCP de Belo no las expone en una cuenta personal.</p>
@@ -189,7 +190,7 @@ export function Tarjetas({ cuenta, aviso }: Datos) {
   );
 }
 
-const METAS: [string, string][] = [["🌴", "Viajes"], ["🏡", "Gastos"], ["🚗", "Auto"], ["💰", "Ahorro"], ["📚", "Estudios"], ["🎯", "Personalizada"]];
+const METAS: [NombreIco, string][] = [["palmera", "Viajes"], ["casa", "Gastos"], ["auto", "Auto"], ["dinero", "Ahorro"], ["libros", "Estudios"], ["diana", "Personalizada"]];
 export function Alcancias({ aviso }: Datos) {
   return (
     <>
@@ -197,7 +198,7 @@ export function Alcancias({ aviso }: Datos) {
       <p className="b-sub">Elige la alcancía que mejor se ajusta a tu meta.</p>
       <div className="b-metas">
         {METAS.map(([e, t]) => (
-          <button key={t} className="b-meta" onClick={() => aviso(`La alcancía «${t}» la creas y la mueves en la app de Belo. Milo solo la puede ver.`)}><span className="b-emo g">{e}</span><span className="cel-fila"><b>{t}</b><Icono n="flecha" tam={18} /></span></button>
+          <button key={t} className="b-meta" onClick={() => aviso(`La alcancía «${t}» la creas y la mueves en la app de Belo. Milo solo la puede ver.`)}><span className="b-emo g"><Ico n={e} tam={46} /></span><span className="cel-fila"><b>{t}</b><Icono n="flecha" tam={18} /></span></button>
         ))}
       </div>
       <section className="cel-card ok"><h3>Milo y las alcancías</h3><p>El MCP de Belo solo lee las alcancías: no mueve plata hacia ellas ni desde ellas. Por eso el apartado para impuestos lo separa Milo, en dólares, y no queda bloqueado.</p></section>

@@ -10,6 +10,7 @@ import type { Tasa } from "@/lib/tasas";
 import { Alcancias, Confianza, Historial, Inicio, MiDinero, Tarjetas, type Datos, type HistorialDatos, type Superpuesta, type Tab } from "./pantallas";
 import { Mas } from "./Mas";
 import { MiloBoton } from "./MiloSlot";
+import { PanelMilo } from "./PanelMilo";
 import { SheetMilo, type Params } from "./SheetMilo";
 import { Icono } from "./ui";
 
@@ -18,6 +19,7 @@ const POR_DEFECTO: Params = { pagoUsd: 1500, gastosCop: 2_500_000, impuestosPct:
 export function AppCelular() {
   const [tab, setTab] = useState<Tab>("inicio");
   const [hoja, setHoja] = useState(false);
+  const [panel, setPanel] = useState(false);
   const [mas, setMas] = useState(false);
   const [sup, setSup] = useState<Superpuesta>(null);
   const [params, setParams] = useState<Params>(POR_DEFECTO);
@@ -67,7 +69,7 @@ export function AppCelular() {
 
   const datos: Datos = {
     plan, cuenta, historial, tasas, operar, setOperar, oculto, setOculto, aviso,
-    abrirHoja: () => { setMas(false); setHoja(true); },
+    abrirHoja: () => { setMas(false); setPanel(false); setHoja(true); },
     abrirMas: () => setMas(true),
     irA: (t) => { setSup(null); setTab(t); },
     ver: setSup,
@@ -98,12 +100,13 @@ export function AppCelular() {
             <nav className="cel-nav" aria-label="Navegación">
               <Tab_ id="inicio" nombre="Inicio" icono="inicio" />
               <Tab_ id="dinero" nombre="Mi dinero" icono="plata" />
-              <button className="cel-milo-btn" onClick={() => setHoja(true)} aria-label="Abrir a Milo"><span className="pulso" /><MiloBoton /></button>
+              <button className="cel-milo-btn" onClick={() => setPanel(true)} aria-label="Abrir a Milo"><span className="pulso" /><MiloBoton /></button>
               <Tab_ id="tarjetas" nombre="Tarjetas" icono="tarjeta" />
               <button className="cel-tab" aria-current={mas ? "page" : undefined} onClick={() => setMas(true)}><Icono n="mas" />Más</button>
             </nav>
 
-            {mas && <Mas cerrar={() => setMas(false)} aviso={aviso} abrirHoja={() => setHoja(true)} irA={datos.irA} ver={setSup} />}
+            {mas && <Mas cerrar={() => setMas(false)} aviso={aviso} abrirPanel={() => setPanel(true)} irA={datos.irA} ver={setSup} />}
+            {panel && <PanelMilo plan={plan} cuenta={cuenta} historial={historial} cerrar={() => setPanel(false)} abrirPlan={() => setHoja(true)} irA={datos.irA} ver={setSup} />}
             {hoja && <SheetMilo plan={plan} params={params} setParams={(f) => setParams(f)} setOperar={setOperar} cerrar={() => setHoja(false)} />}
             {toast && <div className="b-toast" role="status">{toast}</div>}
           </div>
