@@ -12,6 +12,9 @@ import type { ResultadoPlan } from "@/lib/plan";
 import { cop, hora, pct, tasa, usd } from "@/agents/decision/src/formato.ts";
 import s from "./belo-app.module.css";
 
+/** La hora con espacios que no se parten («4:33 p. m.» no se corta en dos líneas). */
+const horaFija = (iso: string) => hora(iso).replace(/ /g, " ");
+
 type Reglas = { pagoUsd: number; gastosCop: number; impuestosPct: number; topeUsd: number };
 const POR_DEFECTO: Reglas = { pagoUsd: 1500, gastosCop: 2_500_000, impuestosPct: 20, topeUsd: 300 };
 const CLAVE = "milo-en-belo:reglas";
@@ -123,7 +126,7 @@ export function MiloEnBelo() {
   const plan = d?.plan;
   const ruta = d?.ruta;
   const trm = datos?.trm.valor ?? 0;
-  const precioLeido = datos?.precioBelo ? `precio publicado por belo a las ${hora(datos.precioBelo.leidoEn)}` : "último precio conocido, sin conexión";
+  const precioLeido = datos?.precioBelo ? `precio publicado por belo a las ${horaFija(datos.precioBelo.leidoEn)}` : "último precio conocido, sin conexión";
 
   function abrirPlan() {
     if (!datos) return;
@@ -175,6 +178,7 @@ export function MiloEnBelo() {
     setSaldo((x) => ({ dolares: plan.libresUsd, pesos: x.pesos + r.pesos, impuestos: x.impuestos + plan.impuestosUsd }));
     setHoja(false);
     milo.resolverAprobacion();
+    milo.limpiar(); // lo que quedaba en cola (por ejemplo, el aviso del día) ya no aplica al recibo
     for (const e of datos.eventosRecibo) milo.emitir(e as EventoMilo);
     setVista({ tipo: "recibo", id });
   }
@@ -182,6 +186,7 @@ export function MiloEnBelo() {
   function rechazar() {
     setHoja(false);
     milo.resolverAprobacion();
+    milo.limpiar();
     milo.emitir({ agente: "cambio", tipo: "todo-bien", mensaje: "Listo, no se cambió nada." });
   }
 
@@ -463,7 +468,7 @@ export function MiloEnBelo() {
         </div>
         <div className={s.fila}>
           <span className={s.gris}>Quién lo aprobó</span>
-          <span>tú, a las {hora(reciboActual.fecha)}</span>
+          <span>tú, a las {horaFija(reciboActual.fecha)}</span>
         </div>
       </div>
       <div className={`${s.tarjeta} ${s.seccion}`}>
@@ -494,7 +499,7 @@ export function MiloEnBelo() {
                 </b>
                 <br />
                 <span className={`${s.gris} ${s.chica}`}>
-                  {hora(r.fecha)} · costó {cop(r.costoCop)} ({pct(r.costoPct)})
+                  {horaFija(r.fecha)} · costó {cop(r.costoCop)} ({pct(r.costoPct)})
                 </span>
               </span>
               <span className={s.verMas}>›</span>
