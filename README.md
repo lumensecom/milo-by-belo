@@ -4,7 +4,7 @@
 
 Milo es un copiloto para quien cobra en dólares y vive en pesos. Lee tu cuenta de [Belo](https://www.belo.app), te muestra cuánto cuesta cada cambio frente a la TRM, reparte tu pago (gastos, impuestos, ahorro), te pide aprobación antes de cualquier operación y te enseña lo que tu historial esconde. Es el proyecto del equipo **Commit and Win** para el reto **Banca agéntica** del Hackathon 30X.
 
-> **Demo desplegada:** ver el enlace en la sección [Despliegue](#despliegue). La aprobación en la demo es **simulada** y los movimientos del historial son **de ejemplo**: cada pantalla lo dice. Nada de esto mueve plata.
+> **Demo desplegada: https://milo-by-belo.vercel.app** · La aprobación en la demo es **simulada** y los movimientos del historial son **de ejemplo**: cada pantalla lo dice. Nada de esto mueve plata.
 
 ## El problema
 
@@ -124,7 +124,7 @@ La lista, su porqué y cuánto cumple cada una está en [docs/producto/decision_
 
 ## Despliegue
 
-La app corre en Vercel. Las funciones de `app/api` se ejecutan en el servidor y no necesitan variables de entorno.
+La app corre en Vercel: https://milo-by-belo.vercel.app. Las funciones de `app/api` se ejecutan en el servidor y no necesitan variables de entorno.
 
 ## Límites y avisos
 
