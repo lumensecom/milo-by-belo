@@ -23,9 +23,9 @@ export const ESTADOS = {
   "mejor-espera": { tipo: "reaccion", archivo: "milo-mejor-espera", texto: ["Día", "raro"] },
   alerta: { tipo: "reaccion", archivo: "milo-alerta", texto: ["¡Ojo!", "revisa esto"] },
   presupuesto: { tipo: "loop", archivo: "milo-presupuesto.mp4", texto: ["¿Y el", "presupuesto?"] },
+  ahorre: { tipo: "loop", archivo: "milo-ahorre.mp4", texto: ["¡Ahorraste!", ""] },
   // Prestados hasta que existan sus clips (ver docs/mascota/prompts-flow-2.md):
   "cero-deudas": { tipo: "reaccion", archivo: "milo-hoy-conviene", texto: ["Cobro", "frenado"] },
-  ahorre: { tipo: "loop", archivo: "milo-ahorre.mp4", texto: ["¡Ahorraste!", ""] },
   impuestos: { tipo: "reaccion", archivo: "milo-tu-manejas", texto: ["Lo de la", "DIAN, listo"] },
   "meta-cumplida": { tipo: "reaccion", archivo: "milo-hoy-conviene", texto: ["Meta", "cumplida"] },
   "todo-bajo-control": { tipo: "quieto", texto: ["Todo bajo", "control"] },
