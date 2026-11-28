@@ -1,0 +1,116 @@
+/* Milo by belo · estilos del personaje (los usan Milo.tsx y demo.html) */
+
+.milo {
+  position: relative;
+  display: inline-block;
+  width: 220px; /* cámbialo con style o className: la altura sale sola */
+  aspect-ratio: 480 / 762;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.milo__cuerpo {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 92%;
+  animation: milo-flotar 4s ease-in-out infinite;
+  cursor: pointer;
+}
+.milo__cuerpo:active { transform: scale(0.96); }
+
+.milo canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Quieto: respira (se estira un poquito hacia arriba). */
+.milo[data-estado="idle"] canvas,
+.milo[data-estado="pensando"] canvas {
+  transform-origin: 50% 92%;
+  animation: milo-respirar 3.2s ease-in-out infinite;
+}
+.milo[data-estado="pensando"] .milo__cuerpo { animation: milo-ladear 2.4s ease-in-out infinite; }
+
+/* Sombra en el piso (la del video se borró con el fondo). */
+.milo__sombra {
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  bottom: 4.5%;
+  height: 5%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.28), transparent);
+  animation: milo-sombra 4s ease-in-out infinite;
+}
+
+/* Burbuja «...» mientras piensa. */
+.milo__burbuja {
+  position: absolute;
+  top: 2%;
+  right: -4%;
+  display: flex;
+  gap: 5px;
+  padding: 9px 12px;
+  background: #fff;
+  border-radius: 999px;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.15);
+  animation: milo-pop 0.35s cubic-bezier(.34, 1.56, .64, 1) both;
+}
+.milo__burbuja i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #0e6b3e;
+  animation: milo-punto 1.2s ease-in-out infinite;
+}
+.milo__burbuja i:nth-child(2) { animation-delay: 0.15s; }
+.milo__burbuja i:nth-child(3) { animation-delay: 0.3s; }
+
+/* Texto de sticker («Tú manejas»): mismo estilo de los stickers de Milo. */
+.milo__sticker {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  bottom: 6%;
+  text-align: center;
+  font-family: "Baloo 2", "Nunito", system-ui, sans-serif;
+  font-weight: 900;
+  font-size: calc(var(--milo-ancho, 220px) * 0.16);
+  line-height: 0.95;
+  letter-spacing: -0.01em;
+  color: #fff;
+  -webkit-text-stroke: 0.12em #0e6b3e;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 0 0.06em #fff) drop-shadow(0 0 0.06em #fff) drop-shadow(0 3px 4px rgb(0 0 0 / 0.2));
+  animation: milo-pop 0.45s cubic-bezier(.34, 1.56, .64, 1) both;
+  pointer-events: none;
+}
+.milo__sticker span { display: block; }
+.milo__sticker span:last-child { color: #fff9d4; }
+
+/* Chispitas alrededor del texto. */
+.milo__sticker::before,
+.milo__sticker::after {
+  content: "✦";
+  position: absolute;
+  top: 10%;
+  font-size: 0.45em;
+  color: #f2c94c;
+  -webkit-text-stroke: 0;
+  animation: milo-brillo 1.6s ease-in-out infinite;
+}
+.milo__sticker::before { left: 6%; }
+.milo__sticker::after { right: 6%; animation-delay: 0.8s; }
+
+@keyframes milo-flotar { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-2.5%) } }
+@keyframes milo-sombra { 0%, 100% { transform: scaleX(1); opacity: 1 } 50% { transform: scaleX(0.88); opacity: 0.75 } }
+@keyframes milo-respirar { 0%, 100% { transform: scale(1, 1) } 50% { transform: scale(1.012, 1.025) } }
+@keyframes milo-ladear { 0%, 100% { transform: rotate(-2.5deg) } 50% { transform: rotate(2.5deg) } }
+@keyframes milo-pop { from { transform: scale(0.3); opacity: 0 } to { transform: scale(1); opacity: 1 } }
+@keyframes milo-punto { 0%, 100% { transform: translateY(0); opacity: 0.4 } 50% { transform: translateY(-4px); opacity: 1 } }
+@keyframes milo-brillo { 0%, 100% { transform: scale(0.6) rotate(0); opacity: 0.4 } 50% { transform: scale(1.2) rotate(20deg); opacity: 1 } }
+
+@media (prefers-reduced-motion: reduce) {
+  .milo *, .milo *::before, .milo *::after { animation: none !important; }
+}

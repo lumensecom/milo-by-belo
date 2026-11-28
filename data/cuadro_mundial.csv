@@ -1,0 +1,33 @@
+﻿Solución (país),Reglas,Aprueba,Explica,Paga,Ahorra,Rinde,Multimoneda,Stablecoins,Vigila,IA,Agentes,Delegación,LATAM
+"Google AP2 (EE.UU., anunciado)",✓,✓,✗,✓,✗,✗,✗,✓,✗,✗,✓,✓,✓
+"Visa Intelligent Commerce (EE.UU., piloto)",✓,✓,✗,✓,✗,✗,✗,✗,✓,✗,✓,✓,✓
+Mastercard Agent Pay (EE.UU.),✗,✓,✗,✓,✗,✗,✗,✗,✓,✗,✓,✗,✓
+Coinbase for Agents + x402 (EE.UU.),✓,✗,✗,✓,✗,✓,✓,✓,✗,✗,✓,✓,?
+Payman (EE.UU.),✓,✓,✗,✓,✓,✗,✗,✗,✗,✓,✗,✓,✗
+Privacy.com (EE.UU.),✓,✗,✗,✓,✗,✗,✗,✗,✗,✗,✓,✓,?
+"Mercury, tarjetas para agentes (EE.UU.)",✓,✗,✗,✓,✗,✗,✗,✗,✓,✗,✓,✓,?
+"Cleo Autopilot (EE.UU./Reino Unido, lista de espera)",✗,✓,✗,✗,✓,✓,✗,✗,✗,✓,✗,✗,?
+"Wealthsimple Penny (Canadá, anunciado)",✗,✓,✗,✓,✗,✓,✗,✓,✓,✓,✓,✗,✗
+VRP comercial y sweeping (Reino Unido),✓,✗,✗,✓,✓,✗,✗,✗,✗,✗,✗,✓,✗
+Plum (Reino Unido),✓,✗,✗,✗,✓,✓,✗,✗,✗,✓,✗,✗,✗
+Revolut AIR + Vaults (Reino Unido/UE),✓,✓,✗,✓,✓,✓,✓,✓,✓,✓,✗,✗,✓
+Starling Assistant (Reino Unido),✓,✗,✗,✓,✓,✗,✗,✗,✓,✓,✗,✗,✗
+Wise + Wise for AI (Reino Unido),✓,✓,✗,✓,✗,✓,✓,✗,✗,✗,✓,✓,✓
+bunq Finn (Países Bajos; fuente de dic-2024),✗,✗,✗,✓,✗,✗,✗,✗,✓,✓,✗,✗,?
+PiggyVest (Nigeria),✓,✗,✗,✓,✓,✓,✓,✓,✗,✗,✗,✗,✗
+Grey (Nigeria/EE.UU.),✗,✗,✗,✓,✗,✗,✓,✓,✗,✗,✗,✗,✓
+M-PESA Ratiba + Shiriki Pay (Kenia),✓,✗,✗,✓,✗,✗,✗,✗,✓,✗,✗,✓,✗
+Kuda Spend+Save (Nigeria),✓,✗,✗,✓,✓,✓,✗,✗,✗,✗,✗,✗,✗
+Djamo (Costa de Marfil/Senegal),✓,✗,✗,✓,✓,✓,✗,✗,✗,✗,✗,✗,✗
+Yellow Card (panafricana),✗,✗,✗,✓,✗,✗,✓,✓,✓,✗,✓,✗,?
+UPI Circle (India),✓,✓,✗,✓,✗,✗,✗,✗,✓,✗,✗,✓,✗
+"Pagos agénticos UPI: Razorpay + NPCI + OpenAI (India, piloto)",✓,✓,✗,✓,✗,✗,✗,✗,✗,✓,✓,✓,✗
+Alipay AI付 + MCP + AI钱包 (China),✓,✓,✗,✓,✗,✗,✗,✗,✗,✗,✓,✓,✗
+Kakao Pay MCP + pago agéntico (Corea del Sur),✓,✗,✗,✓,✗,✗,✗,✓,✗,✓,✓,✓,✗
+"MUFG agentes autónomos (Japón, anunciado)",✓,✓,✗,✓,✗,✗,✗,✗,✗,✓,✗,✗,✗
+"Belo Agentic Banking MCP (Argentina/LatAm, acceso anticipado)",✓,✓,✗,✓,✗,✓,✓,✓,✗,?,✓,?,✓
+Pix Automático (Brasil),✓,✗,✗,✓,✗,✗,✗,✗,✗,✗,✗,✓,✓
+Mercado Pago Mago + MCP (Argentina/México),✗,✓,✗,✓,✗,✓,✗,✗,✓,✓,✓,✗,✓
+Littio (Colombia),✗,✗,✗,✓,✗,✓,✓,✓,✗,✗,✗,✗,✓
+Airwallex Kai + AgentOS (Australia/Singapur),✓,✓,✗,✓,✗,✓,✓,✗,✓,✓,✓,✓,?
+"Nuestra propuesta (Mandato, borrador)",✓,✓,✓,✓,✓,✓,✓,✓,✗,✓,✓,✓,✓

@@ -1,0 +1,161 @@
+/* Milo by belo · estilos de la app. Tokens de la marca de Belo medidos en su sitio (docs/referencia_marca-belo.md). */
+:root {
+  --bg: #0f0f0f;
+  --card: #1a1a1a;
+  --card-2: #232323;
+  --line: #2e2e2e;
+  --fg: #ffffff;
+  --muted: #bdbdbd;
+  --tenue: #8a8a8a;
+  --morado: #5818d7;
+  --morado-claro: #8a5cf5;
+  --menta: #00f0a8;
+  --ambar: #ffc857;
+  --rojo: #ff6b6b;
+  --azul: #6cb4ff;
+  --radio: 20px;
+  --display: var(--font-condensada), "Arial Narrow", Impact, sans-serif;
+  --texto: var(--font-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+* { box-sizing: border-box; }
+html { color-scheme: dark; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--texto);
+  font-size: 15px;
+  line-height: 1.5;
+  min-height: 100vh;
+  background-image: radial-gradient(60rem 30rem at 85% -10%, rgba(88, 24, 215, 0.35), transparent 60%),
+    radial-gradient(40rem 24rem at -10% 110%, rgba(0, 240, 168, 0.1), transparent 60%);
+  background-attachment: fixed;
+}
+
+h1, h2, h3 { font-family: var(--display); text-transform: uppercase; letter-spacing: 0.01em; line-height: 0.98; margin: 0; font-weight: 900; text-wrap: balance; }
+h1 { font-size: clamp(2.6rem, 7vw, 4.6rem); }
+h2 { font-size: clamp(2.1rem, 5vw, 3.2rem); }
+h3 { font-size: 1.5rem; font-weight: 700; }
+p { margin: 0; }
+button { font: inherit; }
+:focus-visible { outline: 2px solid var(--menta); outline-offset: 3px; border-radius: 8px; }
+
+.shell { max-width: 1120px; margin: 0 auto; padding: 20px max(18px, env(safe-area-inset-right)) 80px max(18px, env(safe-area-inset-left)); }
+
+/* Encabezado */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-block: 8px 20px; }
+.marca { font-family: var(--display); font-weight: 900; font-size: 1.9rem; text-transform: uppercase; letter-spacing: 0.02em; display: flex; align-items: baseline; gap: 10px; }
+.marca small { font-family: var(--texto); font-weight: 500; font-size: 0.8rem; text-transform: none; color: var(--tenue); letter-spacing: 0; }
+.pastilla { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 600; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); background: rgba(255,255,255,0.03); }
+.pastilla.menta { color: var(--menta); border-color: rgba(0, 240, 168, 0.4); background: rgba(0, 240, 168, 0.08); }
+.pastilla.ambar { color: var(--ambar); border-color: rgba(255, 200, 87, 0.4); background: rgba(255, 200, 87, 0.08); }
+.pastilla.rojo { color: var(--rojo); border-color: rgba(255, 107, 107, 0.4); background: rgba(255, 107, 107, 0.08); }
+.pastilla.morado { color: #cbb8ff; border-color: rgba(138, 92, 245, 0.5); background: rgba(88, 24, 215, 0.2); }
+
+/* Ruta de pasos */
+.pasos { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 26px; scrollbar-width: none; }
+.pasos::-webkit-scrollbar { display: none; }
+.paso-chip { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 8px 14px 8px 8px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); color: var(--tenue); cursor: pointer; font-size: 0.82rem; font-weight: 600; }
+.paso-chip b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--card-2); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+.paso-chip.activo { color: var(--fg); border-color: var(--morado-claro); background: rgba(88, 24, 215, 0.25); }
+.paso-chip.activo b { background: var(--morado); }
+.paso-chip.hecho b { background: var(--menta); color: #04120c; }
+
+/* Cuerpo */
+.cuerpo { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 32px; align-items: start; }
+.milo-panel { position: sticky; top: 16px; display: grid; justify-items: center; gap: 10px; }
+.burbuja { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: var(--radio); padding: 16px 18px; width: 100%; min-height: 96px; }
+.burbuja::before { content: ""; position: absolute; top: -9px; left: 50%; width: 16px; height: 16px; background: var(--card); border-left: 1px solid var(--line); border-top: 1px solid var(--line); transform: translateX(-50%) rotate(45deg); }
+.burbuja .quien { font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--menta); font-weight: 700; margin-bottom: 4px; }
+.burbuja .cifra { margin-top: 8px; font-family: var(--display); font-weight: 700; font-size: 1.35rem; color: var(--menta); line-height: 1.1; }
+
+.escena { animation: entra 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; display: grid; gap: 18px; min-width: 0; }
+.escena > header { display: grid; gap: 10px; }
+.escena .bajada { color: var(--muted); font-size: 1.05rem; max-width: 56ch; }
+@keyframes entra { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radio); padding: 20px; display: grid; gap: 14px; min-width: 0; }
+.card.morada { background: linear-gradient(160deg, rgba(88, 24, 215, 0.55), rgba(26, 26, 26, 0.9) 70%); border-color: rgba(138, 92, 245, 0.5); }
+.card.alerta { border-color: rgba(255, 107, 107, 0.6); background: linear-gradient(160deg, rgba(255, 107, 107, 0.14), var(--card) 70%); }
+.card.ok { border-color: rgba(0, 240, 168, 0.5); background: linear-gradient(160deg, rgba(0, 240, 168, 0.12), var(--card) 70%); }
+.rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+.etiqueta { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--tenue); font-weight: 700; }
+.num { font-family: var(--display); font-weight: 900; font-size: clamp(2.3rem, 6vw, 3.4rem); line-height: 1; font-variant-numeric: tabular-nums; }
+.num.menta { color: var(--menta); } .num.ambar { color: var(--ambar); } .num.rojo { color: var(--rojo); }
+.num small { font-size: 0.45em; font-weight: 700; color: var(--muted); margin-left: 6px; }
+.nota { font-size: 0.82rem; color: var(--tenue); }
+.fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+/* Botones */
+.boton { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; cursor: pointer; border-radius: 999px; padding: 15px 30px; font-weight: 700; font-size: 0.95rem; background: var(--morado); color: #fff; transition: transform 0.15s, background 0.15s, box-shadow 0.15s; }
+.boton:hover { background: var(--morado-claro); transform: translateY(-1px); box-shadow: 0 8px 24px rgba(88, 24, 215, 0.45); }
+.boton:active { transform: scale(0.98); }
+.boton.blanco { background: #fff; color: #000; } .boton.blanco:hover { background: #ececec; box-shadow: none; }
+.boton.fantasma { background: transparent; color: var(--muted); border: 1px solid var(--line); } .boton.fantasma:hover { background: var(--card-2); box-shadow: none; }
+.boton[disabled] { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+.acciones { display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* Permisos */
+.permisos { display: grid; gap: 10px; }
+.permiso { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 16px; background: var(--card-2); border: 1px solid var(--line); }
+.permiso .interruptor { width: 42px; height: 24px; border-radius: 999px; background: #3a3a3a; position: relative; flex: 0 0 auto; transition: background 0.25s; }
+.permiso .interruptor::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform 0.25s; }
+.permiso.on .interruptor { background: var(--menta); } .permiso.on .interruptor::after { transform: translateX(18px); background: #04120c; }
+.permiso b { display: block; } .permiso span { color: var(--tenue); font-size: 0.85rem; }
+
+/* Tabla de rutas */
+.rutas { display: grid; gap: 8px; }
+.ruta { display: grid; grid-template-columns: minmax(0, 1.4fr) auto auto; align-items: center; gap: 14px; padding: 13px 16px; border-radius: 14px; background: var(--card-2); border: 1px solid transparent; }
+.ruta.es-belo { border-color: rgba(138, 92, 245, 0.7); background: rgba(88, 24, 215, 0.18); }
+.ruta .nombre { font-weight: 600; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ruta .monto { font-variant-numeric: tabular-nums; font-weight: 700; text-align: right; }
+.ruta .costo { font-variant-numeric: tabular-nums; color: var(--rojo); font-weight: 600; min-width: 6.5rem; text-align: right; }
+.ruta .costo.sin { color: var(--tenue); font-weight: 500; }
+
+/* Controles */
+.control { display: grid; gap: 8px; }
+.control label { display: flex; justify-content: space-between; gap: 10px; font-weight: 600; font-size: 0.9rem; }
+.control output { color: var(--menta); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--morado-claro); height: 28px; }
+
+/* Barra del plan */
+.barra { display: flex; height: 54px; border-radius: 16px; overflow: hidden; background: var(--card-2); gap: 3px; }
+.barra div { display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: 1.1rem; color: #04120c; min-width: 0; transition: flex-grow 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); overflow: hidden; white-space: nowrap; }
+.barra .pesos { background: var(--azul); } .barra .impuestos { background: var(--ambar); } .barra .libre { background: var(--menta); }
+.leyenda { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.leyenda .punto { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+
+/* Aprobación */
+.recibo-linea { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px dashed var(--line); font-variant-numeric: tabular-nums; }
+.recibo-linea:last-child { border-bottom: 0; }
+.recibo-linea span:first-child { color: var(--muted); }
+.cuenta { font-family: var(--display); font-weight: 900; font-size: 2.2rem; font-variant-numeric: tabular-nums; }
+.cuenta.poco { color: var(--ambar); }
+.texto-recibo { white-space: pre-wrap; background: var(--card-2); border-radius: 14px; padding: 16px; line-height: 1.6; }
+.girando { width: 18px; height: 18px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.3); border-top-color: #fff; animation: gira 0.8s linear infinite; }
+@keyframes gira { to { transform: rotate(360deg); } }
+
+/* Insights */
+.insight { display: grid; gap: 6px; }
+.insight .num { font-size: 2.4rem; }
+
+/* Reglas */
+.reglas { display: grid; gap: 8px; }
+.regla { display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 12px 14px; border-radius: 14px; background: var(--card-2); }
+.regla .n { font-family: var(--display); font-weight: 900; font-size: 1.3rem; color: var(--tenue); }
+.regla .nota { margin-top: 2px; }
+
+.pie { margin-top: 60px; color: var(--tenue); font-size: 0.8rem; display: grid; gap: 6px; max-width: 70ch; }
+.pie a { color: var(--muted); }
+
+@media (max-width: 899px) {
+  .cuerpo { grid-template-columns: 1fr; gap: 20px; }
+  .milo-panel { position: static; grid-template-columns: 150px minmax(0, 1fr); align-items: center; justify-items: stretch; gap: 16px; }
+  .burbuja::before { top: 50%; left: -9px; transform: translateY(-50%) rotate(-45deg); }
+  .ruta { grid-template-columns: minmax(0, 1fr) auto; } .ruta .costo { grid-column: 1 / -1; text-align: left; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

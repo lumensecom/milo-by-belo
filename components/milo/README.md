@@ -1,0 +1,85 @@
+# Milo by belo
+
+El copiloto en forma de personaje: una rana de peluche animada, sin fondo, que reacciona a lo que hace la IA.
+
+## Usarlo en la app (Next.js)
+
+1. Copia `assets/*` a `public/milo/`.
+2. Copia `Milo.tsx`, `milo-player.js`, `milo.css`, `eventos.ts` y `useMilo.ts` a `components/milo/`.
+3. Importa `milo.css` una vez (en `app/layout.tsx`).
+4. Úsalo:
+
+```tsx
+import { Milo } from "@/components/milo/Milo";
+
+<Milo estado="pensando" ancho={180} />
+<Milo estado="tu-manejas" texto={["¿Lo", "apruebas?"]} />
+```
+
+| Estado | Cuándo | Qué hace |
+|---|---|---|
+| `idle` | no pasa nada | respira y flota |
+| `pensando` | el modelo está procesando | se ladea y sale una burbuja «...» |
+| `hablando` | está saliendo el texto de la respuesta | habla y mueve las manos (loop) |
+| `tu-manejas` | la IA propone una operación y espera aprobación | gorra de chofer y timón, sticker «Tú manejas» |
+| `hoy-conviene` | la tasa de cambio está buena | billete y pulgar arriba, «¡Hoy conviene!» |
+| `mejor-espera` | la tasa está mala | mano de «espera» y reloj de arena, «Mejor espera» |
+
+Los cambios de estado se encadenan solos: si Milo está en una reacción, primero vuelve a la pose neutra (el mismo clip al revés) y luego pasa al siguiente estado.
+
+## Milo es la cara de todos los agentes
+
+Al usuario le da igual qué agente trabaja por detrás: siempre le habla Milo. Ningún agente pinta la interfaz; cada uno emite un **`EventoMilo`** ([eventos.ts](eventos.ts)) y Milo decide la cara, el texto y el orden.
+
+```ts
+const milo = useMilo();
+
+// capa de decisión (Carlos)
+milo.emitir({ agente: "cambio", tipo: "trabajando", mensaje: "Reviso la tasa de hoy…" });
+milo.emitir({ agente: "cambio", tipo: "dia-raro", mensaje: "Hoy el dólar está bajo. Si no necesitas los pesos ya, podrías esperar.", cifra: "−1,4 % frente a su promedio de 20 días" });
+
+// operación real por el MCP de belo: la persona aprueba con el link y el código
+milo.emitir({ agente: "belo", tipo: "pide-aprobacion", mensaje: "Te propongo cambiar US$200. ¿Lo apruebas?",
+  aprobacion: { monto: "200 dólares digitales", recibe: "$698.400", tasa: "$3.492 por dólar",
+                comision: "$3.100", desde: "tu saldo en dólares digitales", venceEn, url } });
+milo.resolverAprobacion(); // cuando belo confirma o la persona rechaza
+
+<Milo estado={milo.estado} texto={milo.evento?.sticker} />
+```
+
+| `tipo` del evento | Cara de Milo | Para qué |
+|---|---|---|
+| `trabajando` | `pensando` | el agente calcula o consulta |
+| `explica` | `hablando` | explicación o recibo |
+| `pide-aprobacion` | `tu-manejas` | toda operación: **la persona aprueba en belo** (link o notificación de la app). Mostrar siempre monto, comisión, tasa, vencimiento y de qué saldo sale |
+| `oportunidad` | `hoy-conviene` («¡Día bueno!») | tasa alta o ruta más barata, **siempre con `cifra`** |
+| `dia-raro` | `mejor-espera` («Día raro») | tasa fuera de su rango, hacia el lado malo |
+| `alerta` | `alerta` / `presupuesto` | fraude, cobro raro, tope o retención |
+| `logro` | `ahorre` / `meta-cumplida` / `cero-deudas` / `impuestos` | según `tema` |
+| `todo-bien` | `todo-bajo-control` | resumen sin novedades |
+
+**Cola:** un evento a la vez; uno más urgente interrumpe (alerta > aprobación > tasa > logro > explicación). `pide-aprobacion` se queda hasta que se resuelve o vence el link (15 min).
+
+**Textos:** nunca prometer adivinar el día («cambia hoy que va a subir»). Decir qué pasa con la cifra al lado («está 1,2 % sobre su promedio») y que no es seguro.
+
+**Estados prestados:** `alerta`, `presupuesto`, `cero-deudas`, `ahorre`, `impuestos`, `meta-cumplida` y `todo-bajo-control` ya funcionan, pero usan el clip de otro estado hasta que se generen los suyos en Flow. Cuando lleguen, solo cambia `archivo` en `ESTADOS` de `milo-player.js`.
+
+## Ver la demo sin la app
+
+```bash
+cd milo
+npx serve .        # o: python -m http.server 8080
+```
+Abre `http://localhost:3000/demo.html` (o el puerto 8080). Tiene que ser con servidor: abriendo el archivo directamente los clips no cargan.
+
+## Cómo están hechos los clips
+
+Cada `.mp4` tiene **alfa apilado**: arriba Milo a color, abajo su silueta en blanco y negro. `milo-player.js` los combina en un `<canvas>`, así se ve sin fondo en cualquier navegador, incluido Safari de iPhone.
+
+Agregar un clip nuevo (de Google Flow, fondo gris liso, 9:16; prompts en [prompts-flow.md](prompts-flow.md)):
+
+1. Sacar los cuadros: `ffmpeg -t 4 -i clip.mp4 -vf fps=24 w/<nombre>/rgb/%04d.png`
+2. Borrar el fondo: `python herramientas/matte.py isnet-general-use w/<nombre>/rgb w/<nombre>/a` (necesita `pip install "rembg[cpu]"`)
+3. Recortar y limpiar el borde gris: `python herramientas/prep.py w <nombres...>` (incluye **todos** los clips para que el encuadre sea igual en todos)
+4. Armar el MP4 apilado (ancho 480) y su versión `-reversa` con ffmpeg (`vstack` del color y la silueta; `-vf reverse`).
+5. Agregar el estado en `ESTADOS` de `milo-player.js`.

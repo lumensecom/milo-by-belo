@@ -1,0 +1,25 @@
+{
+  "name": "milo-decision",
+  "version": "0.1.0",
+  "description": "Milo, función 1: la capa que decide cuánto cambiar de USD a COP, por dónde, avisa los días raros y entrega un recibo explicado.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.18"
+  },
+  "main": "src/index.ts",
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "demo": "node demo/demo.ts",
+    "api": "node src/servidor.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.30.1",
+    "zod": "^3.25.76"
+  }
+}
