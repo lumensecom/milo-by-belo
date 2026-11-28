@@ -18,7 +18,7 @@ Los datos que lo respaldan, y su estado de validación, están en [docs/producto
 
 ## Qué hace la demo
 
-**La app de celular (`/`)** es lo que ve la persona: Inicio (saldo, aviso de Milo, tasas de hoy), Mi plata, Historial, Confianza y, en el centro, el botón de Milo que abre el plan del pago, la aprobación y el recibo. Está pensada para el teléfono; en una pantalla grande se ve dentro de un marco de celular. La vista `/app` es la de Carlos (Milo dentro de la app de Belo).
+**La app de celular (`/`)** copia la estructura de la app de Belo, tomada de capturas reales: Inicio (saldo, «siguiente paso», promociones, Atajos, Tasas de cambio con precios en vivo, Descubre belo), Mi dinero (disponible, rendimiento, reservado, banner morado), Tarjetas (la Visa global), el menú Más y las Alcancías. Donde Belo tiene el botón de QR, está **Milo**, que abre el plan del pago, la aprobación y el recibo. Lo que Milo agrega va marcado «Nuevo»: la tarjeta del plan, el apartado para impuestos, el Historial y la Confianza. Lo que hace la app de Belo (transferencias, depósitos, tarjeta) avisa de dónde se hace. Está pensada para el teléfono; en una pantalla grande se ve dentro de un marco de celular. La vista `/app` es la de Carlos (Milo dentro de la app de Belo).
 
 **La guía para el pitch (`/recorrido`)** cuenta lo mismo en un recorrido de siete pasos con una freelancer colombiana que recibe US$1.500:
 
