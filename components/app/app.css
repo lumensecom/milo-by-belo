@@ -92,7 +92,7 @@
 
 /* Tasas */
 .cel-tasas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.cel-tasas > div { background: #faf9fd; border-radius: 14px; padding: 10px 12px; }
+.cel-tasas > div { background: #faf9fd; border-radius: 14px; padding: 10px 12px; display: grid; gap: 4px; align-content: start; min-width: 0; }
 .cel-tasas .cel-num { font-size: 1.55rem; }
 
 /* Barra del plan */
@@ -160,3 +160,87 @@
 @media (prefers-reduced-motion: reduce) {
   .cel *, .cel *::before, .cel *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+/* ===== Estructura de la app de Belo (capturas del 28-nov-2026) ===== */
+.cel { --c-bg: #fafafa; }
+.cel-card { border-radius: 24px; border-color: #eeeeee; }
+.cel h1 { font-size: 1.75rem; font-weight: 800; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.b-gris { color: #6e6a80; font-size: 1rem; }
+.b-saldo { font-family: var(--texto); font-weight: 800; font-size: 2.6rem; line-height: 1.05; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.b-mon { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1.05rem; background: none; border: 0; color: var(--c-fg); cursor: default; }
+.b-mon i { font-style: normal; width: 28px; height: 28px; border-radius: 50%; background: #f5f5f8; display: grid; place-items: center; font-size: 1rem; }
+.b-ojo { background: none; border: 0; cursor: pointer; color: var(--c-fg); padding: 4px; }
+.b-crece { display: flex; align-items: center; gap: 8px; color: #0a9a73; font-weight: 700; font-size: 1.05rem; }
+.b-usdt { width: 24px; height: 24px; border-radius: 50%; background: #26a17b; color: #fff; display: grid; place-items: center; font-size: 0.8rem; }
+.b-paso { border-color: #e4daff; }
+.b-sec { display: flex; align-items: baseline; justify-content: space-between; margin-top: 6px; }
+.b-sec h2 { font-size: 1.45rem; font-weight: 800; }
+.b-sec button { background: none; border: 0; color: var(--c-morado); font-weight: 700; cursor: pointer; font-size: 0.95rem; }
+
+.b-carrusel { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -18px; padding: 2px 18px 6px; scrollbar-width: none; }
+.b-carrusel::-webkit-scrollbar { display: none; }
+.b-promo { flex: 0 0 82%; scroll-snap-align: start; display: flex; align-items: center; gap: 12px; text-align: left; background: #fff; border: 1px solid #eee; border-radius: 22px; padding: 14px; cursor: pointer; color: var(--c-fg); }
+.b-promo b { display: block; font-size: 1.05rem; } .b-promo span:not(.b-emo) { display: block; color: #6e6a80; font-size: 0.85rem; line-height: 1.3; }
+.b-promo > div { flex: 1; min-width: 0; }
+.b-emo { width: 54px; height: 54px; border-radius: 16px; background: #fff4d6; display: grid; place-items: center; font-size: 1.7rem; flex: 0 0 auto; }
+.b-emo.g { background: #d9fbee; width: 62px; height: 62px; border-radius: 50%; }
+
+.b-atajos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.b-atajo { background: #fff; border: 1px solid #eee; border-radius: 20px; padding: 14px 4px 10px; display: grid; justify-items: center; gap: 8px; font-size: 0.8rem; text-align: center; color: #3b3850; cursor: pointer; line-height: 1.2; }
+.b-ico { position: relative; width: 52px; height: 52px; border-radius: 16px; background: #f3f2f8; display: grid; place-items: center; font-size: 1.6rem; }
+.b-ico em { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); background: var(--c-morado); color: #fff; font-style: normal; font-size: 0.62rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+
+.b-tasa { flex: 0 0 76%; scroll-snap-align: start; background: #fff; border: 1px solid #eee; border-radius: 22px; padding: 14px 16px; display: grid; gap: 10px; }
+.b-tasa-n { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1.1rem; }
+.b-tasa-n i { font-style: normal; width: 30px; height: 30px; border-radius: 50%; background: #e8f7f1; display: grid; place-items: center; font-size: 1rem; }
+.b-tasa-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.b-tasa-cols div { display: grid; gap: 2px; } .b-tasa-cols b { font-size: 1.35rem; font-variant-numeric: tabular-nums; } .b-tasa-cols small { font-size: 0.72rem; color: #6e6a80; font-weight: 600; }
+
+.b-descubre { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.b-desc { background: #fff; border: 1px solid #eee; border-radius: 24px; padding: 16px; display: grid; gap: 12px; text-align: left; font-weight: 600; line-height: 1.3; color: var(--c-fg); cursor: pointer; align-content: space-between; font-size: 0.95rem; }
+.b-desc > svg { justify-self: end; color: var(--c-morado); }
+
+.b-label { font-size: 0.78rem; letter-spacing: 0.3em; color: #8d89a0; font-weight: 700; margin: 6px 0 -4px; }
+.b-rend { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; background: #c9f6e2; color: #0a7d5c; border: 0; border-radius: 16px; padding: 16px; font-weight: 700; font-size: 1.05rem; cursor: pointer; }
+.b-rend span { display: inline-flex; align-items: center; gap: 8px; } .b-rend small { font-weight: 500; opacity: 0.8; }
+.b-moneda { display: flex; align-items: center; gap: 12px; width: 100%; background: #fff; border: 1px solid #eee; border-radius: 18px; padding: 14px 16px; text-align: left; font: inherit; color: var(--c-fg); }
+button.b-moneda { cursor: pointer; }
+.b-moneda .grande { flex: 1; min-width: 0; display: grid; gap: 4px; justify-items: start; }
+.b-link { background: none; border: 0; color: var(--c-morado); font-weight: 700; cursor: pointer; font-size: 1rem; }
+.b-banner { text-align: left; width: 100%; border: 0; border-radius: 24px; padding: 18px; color: #fff; display: grid; gap: 10px; cursor: pointer; background: linear-gradient(130deg, #3a0fa3, #6a2df0); }
+.b-banner h2 { color: #fff; font-size: 1.5rem; } .b-banner p { font-size: 0.82rem; opacity: 0.8; }
+.b-banner-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.b-banderas { font-size: 1.2rem; letter-spacing: -4px; } .b-banderas em { font-style: normal; font-size: 0.8rem; letter-spacing: 0; margin-left: 10px; background: rgba(255,255,255,.2); padding: 3px 8px; border-radius: 999px; }
+.b-hasta { background: #bdf5df; color: #0a7d5c; font-weight: 800; padding: 6px 12px; border-radius: 999px; font-size: 0.9rem; }
+
+.b-tarjeta { position: relative; aspect-ratio: 1.6; border-radius: 22px; padding: 18px; background: linear-gradient(135deg, #cdb9f2 0%, #9fd2ee 50%, #b6c3f0 100%); border: 1px solid #c9d8ee; display: grid; grid-template: "g b" "v v" / 1fr auto; }
+.b-t-global { background: rgba(255,255,255,.75); padding: 6px 12px; border-radius: 999px; font-weight: 700; justify-self: start; align-self: start; }
+.b-t-belo { grid-area: b; color: #fff; font-weight: 800; font-size: 1.7rem; letter-spacing: -0.03em; }
+.b-t-visa { grid-area: v; align-self: end; justify-self: end; color: #fff; font-weight: 900; font-style: italic; font-size: 1.7rem; line-height: 1; display: grid; justify-items: end; } .b-t-visa small { font-size: 0.55rem; font-style: normal; font-weight: 600; letter-spacing: 0.05em; }
+.b-centro { text-align: center; font-size: 1.1rem; line-height: 1.35; padding: 0 6px; }
+.b-feats { display: grid; gap: 14px; margin-top: 4px; }
+.b-feat { display: flex; gap: 14px; align-items: flex-start; } .b-feat .b-ico { width: 48px; height: 48px; border-radius: 50%; background: #efeef4; flex: 0 0 auto; font-size: 1.3rem; }
+.b-feat b { display: block; font-size: 1.05rem; } .b-feat span:not(.b-ico) { color: #6e6a80; line-height: 1.35; display: block; }
+
+.b-sub { color: #6e6a80; font-size: 1.05rem; margin-top: -6px; }
+.b-metas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.b-meta { background: #fff; border: 1px solid #eee; border-radius: 24px; padding: 18px 14px 14px; display: grid; gap: 28px; text-align: left; cursor: pointer; color: var(--c-fg); }
+.b-meta .b-emo { background: #efecff; border-radius: 50%; width: 64px; height: 64px; }
+.b-meta .cel-fila b { font-weight: 500; font-size: 1.05rem; } .b-meta svg { color: var(--c-morado); }
+
+.b-atras { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; color: var(--c-fg); font-weight: 700; cursor: pointer; padding: 0 0 12px; font-size: 1rem; }
+
+/* Hoja «Más» */
+.b-mas-fondo { position: absolute; inset: 0; background: rgba(20, 18, 31, 0.5); z-index: 35; display: flex; align-items: flex-end; animation: b-fade 0.25s both; }
+@keyframes b-fade { from { opacity: 0; } to { opacity: 1; } }
+.b-mas { width: 100%; max-height: 92%; background: #fff; border-radius: 28px 28px 0 0; display: flex; flex-direction: column; animation: cel-sube 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.b-asa { width: 56px; height: 5px; border-radius: 3px; background: #d6d3df; align-self: center; margin: 10px 0 6px; flex: 0 0 auto; }
+.b-mas-cuerpo { overflow-y: auto; padding: 8px 18px 28px; scrollbar-width: none; }
+.b-mas-cuerpo::-webkit-scrollbar { display: none; }
+.b-mas-t { font-size: 1.3rem; font-weight: 800; margin: 18px 0 12px; }
+.b-mas-g { display: grid; gap: 10px 6px; }
+.b-tile { display: grid; justify-items: center; align-content: start; gap: 8px; background: none; border: 0; text-align: center; font-size: 0.8rem; line-height: 1.2; color: #3b3850; cursor: pointer; padding: 4px 0; }
+.b-tile .b-ico { width: 62px; height: 62px; border-radius: 18px; border: 1px solid #eee; background: #fff; font-size: 1.7rem; }
+.b-sep { height: 1px; background: #eee; margin: 14px 0 0; }
+
+.b-toast { position: absolute; left: 16px; right: 16px; bottom: calc(var(--c-nav) + 14px); z-index: 50; background: #14121f; color: #fff; padding: 12px 16px; border-radius: 16px; font-size: 0.9rem; animation: cel-entra 0.3s both; box-shadow: 0 10px 30px rgba(0,0,0,.3); }

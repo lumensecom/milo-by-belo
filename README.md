@@ -18,7 +18,9 @@ Los datos que lo respaldan, y su estado de validación, están en [docs/producto
 
 ## Qué hace la demo
 
-Un recorrido de siete pasos con una freelancer colombiana que recibe US$1.500:
+**La app de celular (`/`)** copia la estructura de la app de Belo, tomada de capturas reales: Inicio (saldo, «siguiente paso», promociones, Atajos, Tasas de cambio con precios en vivo, Descubre belo), Mi dinero (disponible, rendimiento, reservado, banner morado), Tarjetas (la Visa global), el menú Más y las Alcancías. Donde Belo tiene el botón de QR, está **Milo**, que abre el plan del pago, la aprobación y el recibo. Lo que Milo agrega va marcado «Nuevo»: la tarjeta del plan, el apartado para impuestos, el Historial y la Confianza. Lo que hace la app de Belo (transferencias, depósitos, tarjeta) avisa de dónde se hace. Está pensada para el teléfono; en una pantalla grande se ve dentro de un marco de celular. La vista `/app` es la de Carlos (Milo dentro de la app de Belo).
+
+**La guía para el pitch (`/recorrido`)** cuenta lo mismo en un recorrido de siete pasos con una freelancer colombiana que recibe US$1.500:
 
 1. **Solo mirar.** Milo empieza con el permiso de consultar; operar está apagado.
 2. **La ficha de tu ruta.** Precio real de Belo frente a la TRM de hoy, y qué costaría cada ruta.
@@ -69,14 +71,20 @@ Detalle en [docs/arquitectura.md](docs/arquitectura.md).
 ## Estructura del repositorio
 
 ```
-app/                  Aplicación web (Next.js, App Router)
+app/                  Aplicación web (Next.js, App Router): / app de celular, /recorrido guía de 7 pasos, /app vista de Carlos
   api/plan/           Función: plan del pago con las cifras de hoy
   api/precio/         Función: precio de Belo frente a la TRM
   api/historial/      Función: movimientos e insights de ejemplo
+  api/cuenta, cotizar, confirmar/  Funciones que usan el puerto de Belo (simulado o MCP real)
+  api/trm, prediccion/  Historial de la TRM y banco de pruebas del modelo
 components/
+  app/                App de celular: pantallas, hoja de Milo y MiloSlot (puerto de Diego)
   milo/               Milo, la mascota animada (Diego) y su contrato de eventos
   demo/               El recorrido de siete pasos
 lib/                  Reglas, historial, TRM y plan (lógica del producto)
+  puertos/            PuertoBelo: simulado y esqueleto del MCP real (Santiago D)
+  prediccion/         Banco de pruebas y regresión de ejemplo (Santiago B)
+  milo-voz.ts         Banco de frases de Milo (Diego y Santiago D)
 agents/decision/      Capa que decide y explica (Carlos): código, pruebas, MCP «milo» y skill
 data/                 TRM 2021-2026, voz del cliente y cuadro de soluciones
 docs/                 Toda la documentación (ver docs/README.md)
@@ -121,6 +129,7 @@ La lista, su porqué y cuánto cumple cada una está en [docs/producto/decision_
 | [docs/investigacion](docs/investigacion) | Dolor validado, voz del cliente, competencia, perfiles y lo que Belo dijo en el taller |
 | [docs/belo](docs/belo) | MCP de Belo y su marca |
 | [docs/mascota](docs/mascota) | Milo: cómo se anima y cómo se usa |
+| [docs/integracion](docs/integracion/README.md) | Dónde enchufa cada quien: Milo, MCP, agentes y predicción |
 
 ## Despliegue
 
