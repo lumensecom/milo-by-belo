@@ -62,9 +62,9 @@ milo.resolverAprobacion(); // cuando belo confirma o la persona rechaza
 
 **Textos:** nunca prometer adivinar el día («cambia hoy que va a subir»). Decir qué pasa con la cifra al lado («está 1,2 % sobre su promedio») y que no es seguro.
 
-**Clips propios:** `idle`, `hablando`, `tu-manejas`, `hoy-conviene`, `mejor-espera`, `alerta` (brinco de susto y manos de «espera») y `presupuesto` (lupa y recibo, loop).
+**Clips propios:** `idle`, `hablando`, `tu-manejas`, `hoy-conviene`, `mejor-espera`, `alerta` (brinco de susto y manos de «espera»), `presupuesto` (lupa y recibo, loop) y `ahorre` (abraza la alcancía con confeti, loop).
 
-**Estados prestados:** `pensando`, `cero-deudas`, `ahorre`, `impuestos`, `meta-cumplida` y `todo-bajo-control` ya funcionan, pero usan el clip de otro estado hasta que se generen los suyos en Flow. Cuando lleguen, solo cambia `archivo` en `ESTADOS` de `milo-player.js`.
+**Estados prestados:** `pensando`, `cero-deudas`, `impuestos`, `meta-cumplida` y `todo-bajo-control` ya funcionan, pero usan el clip de otro estado hasta que se generen los suyos en Flow. Cuando lleguen, solo cambia `archivo` en `ESTADOS` de `milo-player.js`.
 
 ## Ver la demo sin la app
 
