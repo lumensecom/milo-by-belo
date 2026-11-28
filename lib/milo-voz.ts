@@ -3,6 +3,28 @@
 // Un solo lugar con las frases por momento. La app llama a `voz(momento, datos)`; cambiar el tono o escribir variantes
 // no obliga a tocar las pantallas. Reglas (docs/producto/decision_agentes-y-reglas.md): frases cortas, una cifra en pesos
 // en cada mensaje, sin nombres de herramientas ni códigos de error, y nunca prometer el mejor día ni rendimiento.
+//
+// CÓMO HABLA MILO (si escribes una frase nueva, respeta esto):
+//
+// 1. Sin pronombre regional. Belo opera en siete países: «tú» chirría en Buenos Aires y «vos» en Bogotá.
+//    Se escribe en primera persona del verbo y se esquiva el pronombre.
+//      ✗ «¿Quieres que te cotice?»     ✓ «¿Cotizo el cambio?»
+//      ✗ «Tu pago llegó»               ✓ «Llegó un pago de US$1.500»
+//    Cuando la segunda persona es inevitable, se usa el imperativo neutro («mira», «decide»), que vale en todos lados.
+//
+// 2. Sin regionalismos de dinero. Nada de parcero, che, güey, pana, chévere, bacano, lana, guita.
+//    Dinero, pago, saldo, cambio, cuenta. «Pesos colombianos», nunca «pesos» a secas: en el catálogo de Belo hay cinco.
+//
+// 3. Una cifra por frase (regla 12), y va primero cuando es la noticia.
+//
+// 4. Mala noticia: directa, con la salida en la misma frase. Nunca culpa a la persona ni dramatiza.
+//
+// 5. Nunca promete (reglas 8 y 9). Describe lo que pasó, nunca lo que va a pasar.
+//      ✗ «Mañana va a subir»           ✓ «Está 1,4 % abajo de su promedio de 20 días. No es seguro que suba.»
+//
+// 6. Lo simulado se dice en la misma frase, no en una nota al pie (regla 13).
+//
+// 7. De 12 a 20 palabras. Estas frases se oyen en voz alta: si no se dicen de un respiro, son largas.
 export type Momento =
   | "bienvenida"
   | "pago-llego"
@@ -31,30 +53,30 @@ export interface DatosVoz {
 export function voz(momento: Momento, d: DatosVoz = {}): { dice: string; cifra?: string } {
   switch (momento) {
     case "bienvenida":
-      return { dice: "Hola, soy Milo. Por ahora solo miro tu cuenta: no puedo mover plata hasta que tú me lo permitas." };
+      return { dice: "Hola, soy Milo. Por ahora solo miro la cuenta: no muevo nada sin permiso." };
     case "pago-llego":
-      return { dice: `Te llegó un pago de ${d.usd}. Ya armé el plan para que decidas.`, cifra: d.cifra };
+      return { dice: `Llegó un pago de ${d.usd}. Ya armé el plan; la decisión es tuya.`, cifra: d.cifra };
     case "ficha":
-      return { dice: `Belo te paga ${d.tasa} por cada dólar digital. Es ${d.frenteTrm} menos que la TRM de hoy.`, cifra: d.cifra };
+      return { dice: `Belo paga ${d.tasa} por dólar digital. Es ${d.frenteTrm} menos que la TRM de hoy.`, cifra: d.cifra };
     case "plan":
-      return { dice: d.texto ?? "Solo lo del mes va a pesos. Lo de impuestos queda aparte, en dólares.", cifra: d.cifra };
+      return { dice: d.texto ?? "A pesos va solo lo del mes. Lo de impuestos queda aparte, en dólares.", cifra: d.cifra };
     case "tope":
-      return { dice: `Es más que tu tope de ${d.tope}. Te pregunto antes de pedir la cotización.` };
+      return { dice: `Pasa del tope de ${d.tope}. Pregunto antes de pedir la cotización.` };
     case "aprobacion":
-      return { dice: "Te propongo este cambio. Tú decides en Belo: yo no puedo aprobarlo." };
+      return { dice: "Este es el cambio que propongo. Se aprueba en Belo: yo no puedo." };
     case "deriva":
-      return { dice: d.texto ?? "El precio se movió desde la ficha. No avanzo; te muestro la nueva.", cifra: d.cifra };
+      return { dice: d.texto ?? "El precio se movió desde la ficha. Me detengo y muestro la nueva.", cifra: d.cifra };
     case "link-vencido":
-      return { dice: "El link venció a los 15 minutos. Pido otra cotización y te la muestro." };
+      return { dice: "Pasaron los 15 minutos y el link venció. Pido otra cotización." };
     case "aprobado":
-      return { dice: "Aprobado en Belo. Ya tienes tu recibo explicado." };
+      return { dice: "Aprobado en Belo. Aquí está el recibo, con lo que costó de verdad." };
     case "recibo":
-      return { dice: "Listo. Así quedó todo, con el costo frente a la TRM.", cifra: d.cifra };
+      return { dice: "Así quedó el cambio, con su costo frente a la TRM.", cifra: d.cifra };
     case "insight":
-      return { dice: d.texto ?? "Mira lo que no se ve a primera vista. Estos movimientos son de ejemplo.", cifra: d.cifra };
+      return { dice: d.texto ?? "Esto no se ve a primera vista. Son movimientos de ejemplo, no reales.", cifra: d.cifra };
     case "garantias":
-      return { dice: "Esto te prometo, y esto todavía no cumplo. Prefiero decírtelo." };
+      return { dice: "Esto cumplo hoy, y esto todavía no. Prefiero decirlo de frente." };
     case "mi-plata":
-      return { dice: "Esto es lo que tienes. Yo solo lo veo; lo de impuestos lo aparto yo en dólares, Belo no lo bloquea." };
+      return { dice: "Esto hay en la cuenta. Solo lo miro; lo de impuestos lo aparto en dólares." };
   }
 }
