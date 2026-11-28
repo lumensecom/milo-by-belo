@@ -22,8 +22,13 @@ import { Milo } from "@/components/milo/Milo";
 | `pensando` | el modelo está procesando | el loop de idle, ladeado y con burbuja «...» |
 | `hablando` | está saliendo el texto de la respuesta | habla y mueve las manos (loop) |
 | `tu-manejas` | la IA propone una operación y espera aprobación | gorra de chofer y timón, sticker «Tú manejas» |
-| `hoy-conviene` | la tasa de cambio está buena | billete y pulgar arriba, «¡Hoy conviene!» |
-| `mejor-espera` | la tasa está mala | mano de «espera» y reloj de arena, «Mejor espera» |
+| `hoy-conviene` | la tasa está fuera de lo normal, hacia el lado bueno | billete y pulgar arriba, «¡Día bueno!» |
+| `mejor-espera` | la tasa está fuera de lo normal, hacia el lado malo | mano de «espera» y reloj de arena, «Día raro» |
+| `alerta` | fraude, cobro raro, tope o retención | brinco de susto y manos de «espera», «¡Ojo!» |
+| `presupuesto` | un gasto se pasó o hay que revisarlo, sin urgencia | lupa y recibo (loop), «¿Y el presupuesto?» |
+| `ahorre` | la persona ahorró o apartó plata | abraza la alcancía con confeti (loop), «¡Ahorraste!» |
+
+**Guía completa de cuándo usar cada expresión (con ejemplos de mensaje):** [docs/mascota/expresiones-milo.md](../../docs/mascota/expresiones-milo.md).
 
 Los cambios de estado se encadenan solos: si Milo está en una reacción, primero vuelve a la pose neutra (el mismo clip al revés) y luego pasa al siguiente estado.
 
