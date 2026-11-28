@@ -1,12 +1,12 @@
-// El plan de un pago, calculado en el servidor con las cifras de hoy: TRM oficial, precio publicado de Belo y la capa de decisión.
-// Lo usan la ruta /api/plan y la página. Nada de esto mueve plata.
+// El plan de un pago, calculado con las cifras de hoy: TRM oficial, precio publicado de Belo y la capa de decisión.
+// `planDesdeDatos` es puro (sin red) para poder probarlo; `calcularPlan` le trae los datos del día. Nada de esto mueve plata.
 import { decidir } from "../agents/decision/src/decidir.ts";
 import { generarRecibo } from "../agents/decision/src/recibo.ts";
 import { rutasDeEjemplo } from "../agents/decision/src/rutas.ts";
-import { conPrecioBelo } from "../agents/decision/src/precios-belo.ts";
+import { precioBelo, rutaBeloPublicada, type PrecioBelo } from "../agents/decision/src/precios-belo.ts";
 import { eventosDeDecision, eventosDeRecibo } from "../agents/decision/src/eventos.ts";
 import { hoyIso } from "../agents/decision/src/formato.ts";
-import type { EntradaDecision, Reglas } from "../agents/decision/src/tipos.ts";
+import type { EntradaDecision, PuntoTrm, Reglas } from "../agents/decision/src/tipos.ts";
 import { historialHasta, historialTrmWeb, trmVigente } from "./trm.ts";
 
 export interface ParametrosPlan {
@@ -22,7 +22,7 @@ export interface ParametrosPlan {
 
 export const PARAMETROS_POR_DEFECTO: ParametrosPlan = { pagoUsd: 1500, gastosCop: 2_500_000, impuestosPct: 20, topeUsd: 300 };
 
-function limpiar(p: Partial<ParametrosPlan>): ParametrosPlan {
+export function limpiarParametros(p: Partial<ParametrosPlan>): ParametrosPlan {
   const n = (v: unknown, d: number, min: number, max: number) => {
     const x = Number(v);
     return Number.isFinite(x) ? Math.min(max, Math.max(min, x)) : d;
@@ -36,17 +36,23 @@ function limpiar(p: Partial<ParametrosPlan>): ParametrosPlan {
   };
 }
 
-export async function calcularPlan(entrada: Partial<ParametrosPlan> = {}) {
-  const params = limpiar(entrada);
-  const hoy = hoyIso();
-  const { puntos, fuente } = await historialTrmWeb("2025-01-01");
+export interface DatosDelDia {
+  hoy: string;
+  puntos: PuntoTrm[];
+  fuenteTrm: "api" | "archivo";
+  precio: PrecioBelo | null;
+}
+
+/** El plan a partir de datos ya leídos. Puro: mismo dato, mismo plan. */
+export function planDesdeDatos(params: ParametrosPlan, datos: DatosDelDia) {
+  const { hoy, puntos, fuenteTrm, precio } = datos;
   const trm = trmVigente(puntos, hoy);
-  const { rutas, precio } = await conPrecioBelo(rutasDeEjemplo, trm.valor);
+  const rutas = precio ? rutasDeEjemplo.map((r) => (r.id === "belo" && r.origen !== "cotizacion" ? rutaBeloPublicada(r, precio, trm.valor) : r)) : rutasDeEjemplo;
 
   const reglas: Reglas = {
     necesidadCopMes: params.gastosCop,
     copDisponible: 0,
-    fechaLimite: new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10),
+    fechaLimite: new Date(Date.parse(hoy + "T00:00:00Z") + 7 * 86_400_000).toISOString().slice(0, 10),
     topeSinAprobacionUsd: params.topeUsd,
     apartarImpuestosPct: params.impuestosPct,
   };
@@ -78,7 +84,7 @@ export async function calcularPlan(entrada: Partial<ParametrosPlan> = {}) {
   return {
     hoy,
     params,
-    trm: { valor: trm.valor, desde: trm.fecha, fuente },
+    trm: { valor: trm.valor, desde: trm.fecha, fuente: fuenteTrm },
     precioBelo: precio,
     decision,
     eventos,
@@ -89,4 +95,11 @@ export async function calcularPlan(entrada: Partial<ParametrosPlan> = {}) {
   };
 }
 
-export type ResultadoPlan = Awaited<ReturnType<typeof calcularPlan>>;
+export async function calcularPlan(entrada: Partial<ParametrosPlan> = {}) {
+  const params = limpiarParametros(entrada);
+  const { puntos, fuente } = await historialTrmWeb("2025-01-01");
+  const precio = await precioBelo("USDT/COLt");
+  return planDesdeDatos(params, { hoy: hoyIso(), puntos, fuenteTrm: fuente, precio });
+}
+
+export type ResultadoPlan = ReturnType<typeof planDesdeDatos>;

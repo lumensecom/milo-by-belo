@@ -13,14 +13,14 @@ interface Props {
   ver: (s: Superpuesta) => void;
 }
 
-type Tile = { i: NombreIco; t: string; nuevo?: boolean; accion?: "milo" | "alcancias" | "tarjetas" | "historial" | "confianza" };
+type Tile = { i: NombreIco; t: string; nuevo?: boolean; accion?: "milo" | "alcancias" | "tarjetas" | "historial" | "confianza" | "agentes" };
 
 const ATAJOS: Tile[] = [{ i: "globo", t: "Transferencia mundial" }, { i: "tether", t: "Enviar USDT" }, { i: "venezuela", t: "Enviar bolívares" }, { i: "qr", t: "Pagar en LATAM" }];
 const USA: Tile[] = [
   { i: "calendario", t: "Compra automática" }, { i: "cambio", t: "Monedas de pago" }, { i: "belopay", t: "belopay" }, { i: "cambio", t: "Cambiar monedas", accion: "milo" },
   { i: "bitcoin", t: "Comprar BTC" }, { i: "tarjeta", t: "Tarjeta global", accion: "tarjetas" }, { i: "cerdito", t: "Alcancías", accion: "alcancias" }, { i: "pix", t: "Pagar con Pix" },
   { i: "etiqueta", t: "Beneficios belo" }, { i: "hotel", t: "Estadías 60 % OFF" }, { i: "belo-air", t: "belo air", nuevo: true },
-  { i: "plan", t: "Plan con Milo", nuevo: true, accion: "milo" }, { i: "lupa", t: "Historial de Milo", nuevo: true, accion: "historial" }, { i: "escudo", t: "Confianza", nuevo: true, accion: "confianza" },
+  { i: "plan", t: "Plan con Milo", nuevo: true, accion: "milo" }, { i: "lupa", t: "Historial de Milo", nuevo: true, accion: "historial" }, { i: "escudo", t: "Confianza", nuevo: true, accion: "confianza" }, { i: "cuadricula", t: "Agentes de Milo", nuevo: true, accion: "agentes" },
 ];
 const TRAE: Tile[] = [{ i: "payoneer", t: "Retirar de Payoneer" }, { i: "tether-liso", t: "Depositar USDT" }, { i: "colombia", t: "Depositar pesos colombianos" }];
 const CRUZA: Tile[] = [{ i: "bitcoin", t: "Enviar cripto" }, { i: "euro", t: "Enviar euros" }];
@@ -45,7 +45,7 @@ export function Mas({ cerrar, aviso, abrirPanel, irA, ver }: Props) {
   const tocar = (x: Tile) => {
     if (x.accion === "milo") { cerrar(); abrirPanel(); }
     else if (x.accion === "tarjetas") { cerrar(); irA("tarjetas"); }
-    else if (x.accion === "alcancias" || x.accion === "historial" || x.accion === "confianza") { cerrar(); ver(x.accion); }
+    else if (x.accion === "alcancias" || x.accion === "historial" || x.accion === "confianza" || x.accion === "agentes") { cerrar(); ver(x.accion); }
     else if (x.t === "belo air") aviso("«belo air» es nuevo en la app de Belo. Todavía no sabemos qué es.");
     else aviso(`«${x.t}» lo hace la app de Belo.`);
   };

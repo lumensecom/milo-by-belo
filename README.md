@@ -100,7 +100,7 @@ Requisitos: Node 22.18 o superior.
 ```bash
 npm install
 npm run dev        # http://localhost:3000
-npm test           # 32 pruebas
+npm test           # 46 pruebas
 npm run typecheck
 npm run build
 ```
@@ -129,6 +129,7 @@ La lista, su porqué y cuánto cumple cada una está en [docs/producto/decision_
 | [docs/investigacion](docs/investigacion) | Dolor validado, voz del cliente, competencia, perfiles y lo que Belo dijo en el taller |
 | [docs/belo](docs/belo) | MCP de Belo y su marca |
 | [docs/mascota](docs/mascota) | Milo: cómo se anima y cómo se usa |
+| [docs/agentes](docs/agentes/requerimientos.md) | Requerimientos de Milo (orquestador) y de cada agente |
 | [docs/integracion](docs/integracion/README.md) | Dónde enchufa cada quien: Milo, MCP, agentes y predicción |
 
 ## Despliegue

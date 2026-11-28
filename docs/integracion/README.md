@@ -49,3 +49,9 @@ El código de los agentes de Cambio, Plan y Alertas está en `agents/decision/` 
 Al tocar el botón del centro se abre `components/app/PanelMilo.tsx` con tres formas de hablar: **Hablar** (reconocimiento de voz del navegador), **Escribir** (chat con sugerencias) y **Opciones** (botones). Las respuestas son cortas y salen de `lib/agente-chat.ts`; Santiago D la reemplaza por el agente real. **El muñeco de Milo (clips, estados, animación) es de Diego y no se toca:** la app solo lo muestra por `MiloSlot.tsx`. Ojo con los nombres de clase: `.milo` es de la mascota; no la uses para otra cosa.
 
 Los íconos de la app son propios (`components/app/iconos.tsx`), dibujados en SVG; no hay emojis.
+
+## Los agentes y el orquestador
+
+Milo orquesta a ocho agentes (`lib/agentes/agentes.ts`): Cambio y ruta, Gastos, Impuestos, Ahorro, Seguridad, Historial, Predicción (puerto de Santiago B) y Belo (puerto de Santiago D). `lib/orquestador.ts` los corre en paralelo, pasa lo que dicen por las reglas (R1, R8, R9 y R12) y entrega los eventos. `GET /api/orquestar` devuelve los eventos, la traza de cada agente y lo bloqueado; la pantalla «Agentes de Milo» (menú Más) lo muestra. Requerimientos de cada uno en [../agentes/requerimientos.md](../agentes/requerimientos.md).
+
+Para agregar o reemplazar un agente: escribe un `Agente` (`lib/agentes/tipos.ts`), regístralo en `AGENTES` y agrega su prueba en `tests/orquestador.test.ts`.

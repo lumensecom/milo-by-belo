@@ -321,3 +321,8 @@ button.b-moneda { cursor: pointer; }
 .p-accion { height: 38px; align-self: start; }
 .p-burb { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .p-burb.mia { min-width: 0; }
+
+/* Pantalla «Agentes de Milo» */
+.a-evento { background: #faf9fd; border-radius: 16px; padding: 10px 12px; display: grid; gap: 6px; }
+.a-evento p { font-size: 0.9rem; line-height: 1.35; }
+.a-cifra { font-family: var(--display); font-weight: 800; font-size: 1.15rem; color: var(--c-morado); }

@@ -12,13 +12,16 @@ import type { CuentaBelo } from "@/lib/puertos/tipos";
 import type { ResultadoPlan } from "@/lib/plan";
 import type { Insight, Movimiento } from "@/lib/historial";
 import type { Tasa } from "@/lib/tasas";
+import { useEffect, useState } from "react";
+import type { IdAgente } from "@/lib/agentes/tipos";
+import type { ResultadoOrquestacion } from "@/lib/orquestador";
 import { MiloBoton, MiloMini } from "./MiloSlot";
 import { Ico, type NombreIco } from "./iconos";
 import { Chip, Icono, Num } from "./ui";
 
 export type HistorialDatos = { aviso: string; movimientos: Movimiento[]; insights: Insight[] };
 export type Tab = "inicio" | "dinero" | "tarjetas";
-export type Superpuesta = "alcancias" | "historial" | "confianza" | null;
+export type Superpuesta = "alcancias" | "historial" | "confianza" | "agentes" | null;
 
 export interface Datos {
   plan: ResultadoPlan | null;
@@ -235,7 +238,7 @@ export function Historial({ historial }: Datos) {
   );
 }
 
-export function Confianza({ operar, setOperar, cuenta }: Datos) {
+export function Confianza({ operar, setOperar, cuenta, ver }: Datos) {
   return (
     <>
       <h1>Confianza <Chip tono="morado">Nuevo</Chip></h1>
@@ -247,6 +250,7 @@ export function Confianza({ operar, setOperar, cuenta }: Datos) {
         </div>
         {operar && <button className="cel-btn fantasma" onClick={() => setOperar(false)}>Desconectar a Milo (volver a solo mirar)</button>}
         <p className="cel-nota">Datos: {cuenta?.modo === "mcp" ? "cuenta real de Belo por el MCP" : "cuenta de ejemplo; el precio de Belo y la TRM son reales"}.</p>
+        <button className="cel-btn suave" onClick={() => ver("agentes")}>Ver los agentes de Milo</button>
       </section>
       <section className="cel-card ok"><h3>Garantía de la ficha</h3><p>Ves el neto antes de operar. Si el precio se aleja más de 0,5 % de la ficha, Milo se detiene y te muestra la nueva.</p></section>
       <section className="cel-card ok"><h3>Garantía de control</h3><p>Milo no mueve plata sin tu aprobación en Belo, y lo desconectas cuando quieras.</p></section>
@@ -264,6 +268,55 @@ export function Confianza({ operar, setOperar, cuenta }: Datos) {
         </div>
       </section>
       <p className="cel-nota">Milo no es un banco ni un asesor financiero. Belo informa que es una plataforma de activos digitales que opera desde el exterior y que no es una entidad del sistema financiero regulado de Colombia.</p>
+    </>
+  );
+}
+
+const ICO_AGENTE: Record<IdAgente, NombreIco> = { cambio: "cambio", gastos: "plan", impuestos: "impuestos", ahorro: "cerdito", seguridad: "escudo", historial: "lupa", prediccion: "tasas", belo: "belopay" };
+const TONO_ESTADO = { activo: "menta", simulado: "ambar", puerto: "morado" } as const;
+const NOMBRE_ESTADO = { activo: "Activo", simulado: "Simulado", puerto: "En manos de otro" } as const;
+const NOMBRE_EVENTO: Record<string, string> = { alerta: "Alerta", "dia-raro": "Día raro", oportunidad: "Oportunidad", logro: "Logro", "pide-aprobacion": "Pide aprobación", explica: "Explica", "todo-bien": "Todo bien", trabajando: "Trabajando" };
+const TONO_EVENTO: Record<string, "menta" | "ambar" | "rojo" | "morado" | "gris"> = { alerta: "rojo", "dia-raro": "ambar", oportunidad: "menta", logro: "menta", "pide-aprobacion": "morado", explica: "gris", "todo-bien": "menta", trabajando: "gris" };
+
+/** Los agentes que alimentan a Milo, con lo que cada uno dijo y lo que las reglas bloquearon. */
+export function Agentes(_: Datos) {
+  const [r, setR] = useState<ResultadoOrquestacion | null>(null);
+  const [err, setErr] = useState(false);
+  useEffect(() => { fetch("/api/orquestar").then((x) => x.json()).then(setR).catch(() => setErr(true)); }, []);
+  if (err) return <div className="cel-card alerta"><p>No pude correr a los agentes ahora.</p></div>;
+  if (!r) return <Cargando texto="Milo está llamando a sus agentes…" />;
+  return (
+    <>
+      <h1>Agentes de Milo <Chip tono="morado">Nuevo</Chip></h1>
+      <section className="cel-card morada">
+        <span className="cel-et">Milo orquesta</span>
+        <h2>{r.trazas.length} agentes, {r.eventos.length} avisos</h2>
+        <p className="cel-nota">Cada agente trabaja por su lado y Milo revisa lo que dicen con las reglas antes de mostrártelo. {r.bloqueados.length} frenados por las reglas.</p>
+      </section>
+      {r.trazas.map((t) => {
+        const suyos = r.eventos.filter((e) => e.origen === t.agente);
+        return (
+          <section key={t.agente} className="cel-card">
+            <div className="cel-fila" style={{ alignItems: "flex-start", gap: 12 }}>
+              <span className="cel-mon-i"><Ico n={ICO_AGENTE[t.agente]} tam={38} /></span>
+              <div style={{ flex: 1, minWidth: 0 }}><h3>{t.nombre}</h3><span className="cel-nota">{t.resuelve}</span></div>
+              <Chip tono={TONO_ESTADO[t.estado]}>{NOMBRE_ESTADO[t.estado]}</Chip>
+            </div>
+            {t.error && <p style={{ color: "var(--c-rojo)", fontWeight: 600 }}>No respondió: {t.error}</p>}
+            {suyos.map((e, i) => (
+              <div key={i} className="a-evento">
+                <div className="cel-fila"><Chip tono={TONO_EVENTO[e.tipo] ?? "gris"}>{NOMBRE_EVENTO[e.tipo] ?? e.tipo}</Chip>{e.cifra && <b className="a-cifra">{e.cifra}</b>}</div>
+                <p>{e.mensaje}</p>
+              </div>
+            ))}
+            {!suyos.length && !t.error && <p className="cel-nota">{t.nota ?? "Nada que avisar ahora."}</p>}
+            <div className="cel-fila"><span className="cel-nota">Dueño: {t.duenio}</span><span className="cel-nota">{t.ms} ms</span></div>
+          </section>
+        );
+      })}
+      {r.bloqueados.length > 0 && (
+        <section className="cel-card alerta"><h3>Frenado por las reglas</h3>{r.bloqueados.map((b, i) => <p key={i} className="cel-nota">{b.regla}: {b.motivo}</p>)}</section>
+      )}
     </>
   );
 }

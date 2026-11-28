@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { CuentaBelo } from "@/lib/puertos/tipos";
 import type { ResultadoPlan } from "@/lib/plan";
 import type { Tasa } from "@/lib/tasas";
-import { Alcancias, Confianza, Historial, Inicio, MiDinero, Tarjetas, type Datos, type HistorialDatos, type Superpuesta, type Tab } from "./pantallas";
+import { Agentes, Alcancias, Confianza, Historial, Inicio, MiDinero, Tarjetas, type Datos, type HistorialDatos, type Superpuesta, type Tab } from "./pantallas";
 import { Mas } from "./Mas";
 import { MiloBoton } from "./MiloSlot";
 import { PanelMilo } from "./PanelMilo";
@@ -91,6 +91,7 @@ export function AppCelular() {
                 {sup === "alcancias" && <Alcancias {...datos} />}
                 {sup === "historial" && <Historial {...datos} />}
                 {sup === "confianza" && <Confianza {...datos} />}
+                {sup === "agentes" && <Agentes {...datos} />}
                 {!sup && tab === "inicio" && <Inicio {...datos} />}
                 {!sup && tab === "dinero" && <MiDinero {...datos} />}
                 {!sup && tab === "tarjetas" && <Tarjetas {...datos} />}
