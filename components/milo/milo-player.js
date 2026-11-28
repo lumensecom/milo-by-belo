@@ -14,16 +14,16 @@
  * resto de la app no se entera.
  */
 export const ESTADOS = {
-  idle: { tipo: "quieto" },
-  pensando: { tipo: "quieto" }, // prestado: idle + burbuja «...» (falta milo-pensando)
+  idle: { tipo: "loop", archivo: "milo-idle.mp4" },
+  pensando: { tipo: "loop", archivo: "milo-idle.mp4" }, // prestado: idle + burbuja «...» (falta milo-pensando)
   hablando: { tipo: "loop", archivo: "milo-hablando.mp4" },
   "tu-manejas": { tipo: "reaccion", archivo: "milo-tu-manejas", texto: ["Tú", "manejas"] },
   // No promete adivinar el día: solo dice que la tasa está fuera de lo normal.
   "hoy-conviene": { tipo: "reaccion", archivo: "milo-hoy-conviene", texto: ["¡Día", "bueno!"] },
   "mejor-espera": { tipo: "reaccion", archivo: "milo-mejor-espera", texto: ["Día", "raro"] },
-  // Prestados hasta que existan sus clips (ver prompts-flow.md):
-  alerta: { tipo: "reaccion", archivo: "milo-mejor-espera", texto: ["¡Ojo!", "revisa esto"] },
-  presupuesto: { tipo: "quieto", texto: ["¿Y el", "presupuesto?"] },
+  alerta: { tipo: "reaccion", archivo: "milo-alerta", texto: ["¡Ojo!", "revisa esto"] },
+  presupuesto: { tipo: "loop", archivo: "milo-presupuesto.mp4", texto: ["¿Y el", "presupuesto?"] },
+  // Prestados hasta que existan sus clips (ver docs/mascota/prompts-flow-2.md):
   "cero-deudas": { tipo: "reaccion", archivo: "milo-hoy-conviene", texto: ["Cobro", "frenado"] },
   ahorre: { tipo: "reaccion", archivo: "milo-hoy-conviene", texto: ["¡Ahorraste!", ""] },
   impuestos: { tipo: "reaccion", archivo: "milo-tu-manejas", texto: ["Lo de la", "DIAN, listo"] },

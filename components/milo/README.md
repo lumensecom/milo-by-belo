@@ -18,8 +18,8 @@ import { Milo } from "@/components/milo/Milo";
 
 | Estado | Cuándo | Qué hace |
 |---|---|---|
-| `idle` | no pasa nada | respira y flota |
-| `pensando` | el modelo está procesando | se ladea y sale una burbuja «...» |
+| `idle` | no pasa nada | respira, parpadea y mira a los lados (loop) |
+| `pensando` | el modelo está procesando | el loop de idle, ladeado y con burbuja «...» |
 | `hablando` | está saliendo el texto de la respuesta | habla y mueve las manos (loop) |
 | `tu-manejas` | la IA propone una operación y espera aprobación | gorra de chofer y timón, sticker «Tú manejas» |
 | `hoy-conviene` | la tasa de cambio está buena | billete y pulgar arriba, «¡Hoy conviene!» |
@@ -62,7 +62,9 @@ milo.resolverAprobacion(); // cuando belo confirma o la persona rechaza
 
 **Textos:** nunca prometer adivinar el día («cambia hoy que va a subir»). Decir qué pasa con la cifra al lado («está 1,2 % sobre su promedio») y que no es seguro.
 
-**Estados prestados:** `alerta`, `presupuesto`, `cero-deudas`, `ahorre`, `impuestos`, `meta-cumplida` y `todo-bajo-control` ya funcionan, pero usan el clip de otro estado hasta que se generen los suyos en Flow. Cuando lleguen, solo cambia `archivo` en `ESTADOS` de `milo-player.js`.
+**Clips propios:** `idle`, `hablando`, `tu-manejas`, `hoy-conviene`, `mejor-espera`, `alerta` (brinco de susto y manos de «espera») y `presupuesto` (lupa y recibo, loop).
+
+**Estados prestados:** `pensando`, `cero-deudas`, `ahorre`, `impuestos`, `meta-cumplida` y `todo-bajo-control` ya funcionan, pero usan el clip de otro estado hasta que se generen los suyos en Flow. Cuando lleguen, solo cambia `archivo` en `ESTADOS` de `milo-player.js`.
 
 ## Ver la demo sin la app
 
