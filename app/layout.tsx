@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Sofia_Sans_Extra_Condensed } from "next/font/google";
 import "@/components/milo/milo.css";
+import "@/components/app/app.css";
 import "./globals.css";
 
 // La marca de Belo usa Inter para el texto y Sofia Sans Extra Condensed en mayúsculas para los titulares (ver docs/referencia_marca-belo.md).

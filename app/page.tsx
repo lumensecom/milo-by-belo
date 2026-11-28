@@ -1,6 +1,6 @@
-import { Recorrido } from "@/components/demo/Recorrido";
+import { AppCelular } from "@/components/app/AppCelular";
 
-// Provisional: la app de celular (components/app) está a medias. Mientras tanto, la raíz sigue mostrando la guía de 7 pasos.
+// La app que ve la persona, pensada para el celular. La guía de 7 pasos para el pitch está en /recorrido.
 export default function Page() {
-  return <Recorrido />;
+  return <AppCelular />;
 }

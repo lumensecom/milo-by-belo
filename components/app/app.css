@@ -92,7 +92,7 @@
 
 /* Tasas */
 .cel-tasas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.cel-tasas > div { background: #faf9fd; border-radius: 14px; padding: 10px 12px; }
+.cel-tasas > div { background: #faf9fd; border-radius: 14px; padding: 10px 12px; display: grid; gap: 4px; align-content: start; min-width: 0; }
 .cel-tasas .cel-num { font-size: 1.55rem; }
 
 /* Barra del plan */
