@@ -67,16 +67,29 @@ En el código casi nunca se elige la cara a mano. El agente emite un `EventoMilo
 - **Evento:** `tipo: "logro"` con `tema: "ahorro"` (o sin `tema`).
 - **Ejemplo:** «Con esta ruta te ahorraste $21.500 frente a la del mes pasado.»
 
-## Las prestadas (funcionan, pero usan el clip de otra)
+### `cero-deudas` · Cobro frenado
+- **Se ve:** corta una tarjeta roja con tijeras y levanta el brazo con orgullo. Es un loop. Sticker «Cobro frenado».
+- **Úsala cuando** Milo frenó un cobro que no debía salir, o la persona canceló una deuda o una suscripción que no usaba.
+- **Evento:** `tipo: "logro"` con `tema: "cobro"`.
+- **Ejemplo:** «Frené el cobro de $39.900 de esa app que no abres desde agosto.»
 
-Ya se pueden usar en el código. Cuando lleguen sus clips de Flow solo cambia el archivo y nada más en la app se entera.
+### `impuestos` · Lo de la DIAN, listo
+- **Se ve:** mete billetes en un sobre sellado y lo abraza tranquilo. Es un loop. Sticker «Lo de la DIAN, listo».
+- **Úsala cuando** se apartó la plata de los impuestos de un ingreso, para que no se la gaste.
+- **Evento:** `tipo: "logro"` con `tema: "impuestos"`.
+- **Ejemplo:** «De este pago aparté $171.000 para la DIAN. Ya no cuentan como plata para gastar.»
 
-| Expresión | Cuándo | Evento | Mientras tanto se ve como |
-|---|---|---|---|
-| `cero-deudas` · «Cobro frenado» | Milo frenó un cobro que no debía salir o la persona canceló una deuda o suscripción | `logro` con `tema: "cobro"` | `hoy-conviene` |
-| `impuestos` · «Lo de la DIAN, listo» | se apartó la plata de los impuestos de un ingreso | `logro` con `tema: "impuestos"` | `tu-manejas` |
-| `meta-cumplida` · «Meta cumplida» | la persona llegó a una meta de ahorro que ella misma puso | `logro` con `tema: "meta"` | `hoy-conviene` |
-| `todo-bajo-control` · «Todo bajo control» | el resumen del día o de la semana no tiene novedades | `todo-bien` | Milo quieto con su sticker |
+### `meta-cumplida` · Meta cumplida
+- **Se ve:** levanta un trofeo dorado y celebra. Es un loop. Sticker «Meta cumplida».
+- **Úsala cuando** la persona llega a una meta de ahorro que ella misma puso. Es la celebración más grande: no la gastes en logros chicos.
+- **Evento:** `tipo: "logro"` con `tema: "meta"`.
+- **Ejemplo:** «¡Llegaste a los $2.000.000 para el viaje! Te tomó 4 meses.»
+
+### `todo-bajo-control` · Todo bajo control
+- **Se ve:** se pone gafas de sol y cruza los brazos, tranquilo. Sticker «Todo bajo control».
+- **Úsala cuando** el resumen del día o de la semana no tiene novedades: no hay cobros raros, la tasa está normal y no hay nada pendiente.
+- **Evento:** `tipo: "todo-bien"`.
+- **Ejemplo:** «Esta semana todo en orden: 3 pagos recibidos, ningún cobro raro.»
 
 ## Reglas que valen para todas
 

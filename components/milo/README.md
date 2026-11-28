@@ -27,6 +27,10 @@ import { Milo } from "@/components/milo/Milo";
 | `alerta` | fraude, cobro raro, tope o retención | brinco de susto y manos de «espera», «¡Ojo!» |
 | `presupuesto` | un gasto se pasó o hay que revisarlo, sin urgencia | lupa y recibo (loop), «¿Y el presupuesto?» |
 | `ahorre` | la persona ahorró o apartó plata | abraza la alcancía con confeti (loop), «¡Ahorraste!» |
+| `cero-deudas` | Milo frenó un cobro o la persona canceló una deuda | corta una tarjeta con tijeras (loop), «Cobro frenado» |
+| `impuestos` | se apartó la plata de la DIAN | mete billetes en un sobre sellado (loop), «Lo de la DIAN, listo» |
+| `meta-cumplida` | la persona llegó a su meta de ahorro | levanta un trofeo (loop), «Meta cumplida» |
+| `todo-bajo-control` | resumen sin novedades | se pone gafas y cruza los brazos, «Todo bajo control» |
 
 **Guía completa de cuándo usar cada expresión (con ejemplos de mensaje):** [docs/mascota/expresiones-milo.md](../../docs/mascota/expresiones-milo.md).
 
@@ -67,9 +71,7 @@ milo.resolverAprobacion(); // cuando belo confirma o la persona rechaza
 
 **Textos:** nunca prometer adivinar el día («cambia hoy que va a subir»). Decir qué pasa con la cifra al lado («está 1,2 % sobre su promedio») y que no es seguro.
 
-**Clips propios:** `idle`, `hablando`, `tu-manejas`, `hoy-conviene`, `mejor-espera`, `alerta` (brinco de susto y manos de «espera»), `presupuesto` (lupa y recibo, loop) y `ahorre` (abraza la alcancía con confeti, loop).
-
-**Estados prestados:** `pensando`, `cero-deudas`, `impuestos`, `meta-cumplida` y `todo-bajo-control` ya funcionan, pero usan el clip de otro estado hasta que se generen los suyos en Flow. Cuando lleguen, solo cambia `archivo` en `ESTADOS` de `milo-player.js`.
+**Clips:** todos los estados tienen clip propio menos `pensando`, que usa el loop de idle con la burbuja. Para cambiar un clip, solo cambia `archivo` en `ESTADOS` de `milo-player.js`.
 
 ## Ver la demo sin la app
 
