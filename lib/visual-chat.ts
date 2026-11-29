@@ -24,7 +24,7 @@ const MS_DIA = 86_400_000;
 /** Qué gráfica pide la pregunta. Preguntar por el futuro gana sobre nombrar la TRM: «¿qué va a pasar con la TRM?» es una predicción. */
 export function visualPedido(entrada: string): "trm" | "prediccion" | null {
   const t = sinTildes(entrada);
-  if (/predic|pronostic|proyecc|que va a pasar|va a (subir|bajar)|subira|bajara|mejor dia|conviene (esperar|cambiar)/.test(t)) return "prediccion";
+  if (/predic|pronostic|proyecc|que va a pasar|va a (subir|bajar)|subira|bajara|mejor dia|mejor momento|buen momento|una senal|conviene (esperar|cambiar)/.test(t)) return "prediccion";
   if (/(^|[^a-z])trm([^a-z]|$)|grafic|tendencia|como (va|esta|ha estado) (el|la) (dolar|trm)|dolar hoy|precio del dolar/.test(t)) return "trm";
   return null;
 }

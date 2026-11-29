@@ -129,12 +129,37 @@ const MONTOS_USD = [100, 250, 500, 1000, 1500];
  */
 export function montosDe(entrada: string): number[] {
   const encontrados: number[] = [];
-  for (const crudo of entrada.match(/\d{1,3}(?:[.,]\d{3})+(?!\d)|\d+(?:[.,]\d{1,2})?/g) ?? []) {
+  const agregar = (n: number) => {
+    if (Number.isFinite(n) && n >= 10 && n <= 100_000 && !MONTOS_USD.includes(n) && !encontrados.includes(n)) encontrados.push(n);
+  };
+  // Lo dicho en pesos o en millones no es un monto en dólares; «5 mil» y «20 mil» sí: se leen como 5.000 y 20.000, no como 5 y 20.
+  let resto = entrada.replace(/[0-9][0-9.,]*( mil| millon(es)?)?( de)? pesos/gi, " ").replace(/[0-9]+(?:[.,][0-9]+)? ?millon(?:es)?/gi, " ");
+  resto = resto.replace(/([0-9]+(?:[.,][0-9]+)?) ?mil(?![a-z])/gi, (_m, g: string) => {
+    agregar(Number(g.replace(",", ".")) * 1000);
+    return " ";
+  });
+  for (const crudo of resto.match(/\d{1,3}(?:[.,]\d{3})+(?!\d)|\d+(?:[.,]\d{1,2})?/g) ?? []) {
     const miles = /^\d{1,3}(?:[.,]\d{3})+$/.test(crudo);
     const n = Number(miles ? crudo.replace(/[.,]/g, "") : crudo.replace(",", "."));
-    if (Number.isFinite(n) && n >= 10 && n <= 100_000 && !MONTOS_USD.includes(n) && !encontrados.includes(n)) encontrados.push(n);
+    agregar(n);
   }
   return encontrados.slice(0, 3);
+}
+
+/**
+ * «¿Y cuánto cuesta eso frente a la TRM?» no trae monto: «eso» es el de hace un momento. Si la pregunta no dice uno, se le suma el último
+ * monto de los últimos turnos de la persona, para que el código le calcule la fila al modelo y el modelo no tenga que calcular de cabeza.
+ */
+export function entradaConMonto(entrada: string, antes: { de: string; texto: string }[]): string {
+  if (montosDe(entrada).length > 0) return entrada;
+  const previo = antes.slice(-6).reverse().find((t) => t.de === "yo" && montosDe(t.texto).length > 0);
+  return previo ? `${entrada} ${previo.texto}` : entrada;
+}
+
+/** Facturar, declarar y retener es de un contador. Si el modelo opina de eso (y lo hizo), no se muestra. */
+export const TEXTO_IMPUESTOS = "De impuestos y facturación no opino: eso lo define tu contador. Yo solo aparto el porcentaje que tú elijas.";
+export function opinaDeImpuestos(texto: string): boolean {
+  return /factur|declar|retenci[oó]n|(^|[^a-z])renta([^a-z]|$)/i.test(texto);
 }
 
 /**
@@ -191,7 +216,7 @@ export async function responderConModelo(
   const respaldo = responder(entrada, c);
 
   // Un solo viaje al modelo: lo que el código ya calculó hoy va en el prompt, no detrás de herramientas.
-  const datos = datosDeHoy(c, hallazgos, entrada);
+  const datos = datosDeHoy(c, hallazgos, entradaConMonto(entrada, antes));
   const salida = await conversar(
     "accion",
     [
@@ -220,6 +245,7 @@ export async function responderConModelo(
   }
   // Dirección del precio: Belo paga por debajo de la TRM, siempre. Decir que está «por encima» es un error que engaña.
   if (DIRECCION_TRM_MALA.test(salida.dice)) return { ...respaldo, guarda: "direccion-trm" };
+  if (opinaDeImpuestos(salida.dice)) return { texto: TEXTO_IMPUESTOS, guarda: "impuestos" };
   // Reglas 8, 9 y 10: el chat pasa por el mismo filtro que los agentes.
   if (!revisarTexto(salida.dice).ok) return { ...respaldo, guarda: "reglas" };
 

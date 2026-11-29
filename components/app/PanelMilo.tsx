@@ -12,7 +12,7 @@ import type { CotizacionSwap, CuentaBelo } from "@/lib/puertos/tipos";
 import { armarVisualPrediccion, armarVisualTrm, visualPedido, type Punto, type Visual } from "@/lib/visual-chat";
 import { mensajePrediccion } from "@/lib/mensaje-prediccion";
 import { VisualMilo } from "./VisualMilo";
-import { esConfirmacion, esNegacion, mensajeConfirmada, mensajeCotizacion, mensajeFinal, montoACotizar, pideCotizar, PREGUNTA_MONTO, TEXTO_CANCELADA, TEXTO_SIN_NOTICIA, TEXTO_VENCIDA } from "@/lib/cotizacion-chat";
+import { preguntaDeMonto, esConfirmacion, esNegacion, mensajeConfirmada, mensajeCotizacion, mensajeFinal, montoACotizar, pideCotizar, PREGUNTA_MONTO, TEXTO_CANCELADA, TEXTO_SIN_NOTICIA, TEXTO_VENCIDA } from "@/lib/cotizacion-chat";
 import type { HistorialDatos, Superpuesta, Tab } from "./pantallas";
 import { MiloMini, MiloZona } from "./MiloSlot";
 import { Ico, type NombreIco } from "./iconos";
@@ -29,7 +29,7 @@ type Modo = "hablar" | "escribir" | "opciones" | "hallazgos";
  */
 const MULETILLAS = ["/milo/voz/dejame-ver.mp3", "/milo/voz/mmm.mp3", "/milo/voz/veamos.mp3"];
 /** Lo que Milo dice y, si la pregunta lo pide, lo que muestra: una tarjeta de cotización o una gráfica. */
-type RespuestaVisual = Respuesta & { visual?: Visual };
+type RespuestaVisual = Respuesta & { visual?: Visual; hablado?: string };
 type Mensaje = { de: "yo" | "milo"; texto: string; cifra?: string; accion?: Respuesta["accion"]; visual?: Visual };
 
 interface Props {
@@ -313,7 +313,7 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
     setMensajes((m) => [...m, { de: "yo", texto: limpio }]);
     if (!enVoz) setModo("escribir");
     const monto = montoACotizar(limpio);
-    let r: RespuestaVisual = { texto: PREGUNTA_MONTO };
+    let r: RespuestaVisual = { texto: preguntaDeMonto(limpio) };
     if (monto !== null) {
       setPensando(true);
       try {
@@ -321,7 +321,7 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
         const j = await res.json();
         if (res.ok) {
           const dicho = mensajeCotizacion(j as CotizacionSwap, ctx.trm);
-          r = { texto: dicho.texto, cifra: dicho.cifra, visual: { tipo: "cotizacion", cot: j as CotizacionSwap, trm: ctx.trm } };
+          r = { texto: dicho.texto, hablado: dicho.hablado, cifra: dicho.cifra, visual: { tipo: "cotizacion", cot: j as CotizacionSwap, trm: ctx.trm } };
           cotizacionPendiente.current = j as CotizacionSwap;
         } else {
           r = { texto: typeof j?.error === "string" ? j.error : "No pude pedir la cotización ahora. Intenta de nuevo." };
@@ -336,7 +336,7 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
     setMensajes((m) => [...m, { de: "milo", texto: r.texto, cifra: r.cifra, accion: r.accion, visual: r.visual }]);
     setUltima(r);
     if (enVoz) {
-      await hablarEnVoz(r.texto);
+      await hablarEnVoz(r.hablado ?? r.texto);
       if (conversando.current) escuchar();
     }
   };
