@@ -28,11 +28,28 @@ test("cuenta sin movimientos devuelve lista vacía", async () => {
   assert.deepEqual(await crearBeloMcp(lector("list_transactions_vacio")).listarMovimientos(), []);
 });
 
-test("movimientos sintéticos: el cambio trae monto, tasa y comisión", async () => {
-  const m = await crearBeloMcp(lector("list_transactions_SINTETICO")).listarMovimientos();
+test("movimiento REAL: la compra de USDT con pesos se lee con la forma verdadera de receipt.conversion", async () => {
+  const m = await crearBeloMcp(lector("list_transactions_real")).listarMovimientos();
   assert.equal(m.length, 2);
-  assert.deepEqual(m[0], { fecha: "2026-11-20", tipo: "swap", descripcion: "Cambio USDT/COLt", usd: 10, pesos: 36900, tasa: 3700, comisionCop: 100, simulado: false });
+  const c = m[0];
+  assert.equal(c.fecha, "2026-11-29");
+  assert.equal(c.tipo, "swap");
+  assert.equal(c.sentido, "compra");
+  assert.equal(c.descripcion, "Compra de USDT con pesos");
+  assert.equal(c.usd, 2.841283);
+  assert.equal(c.pesos, 10000);
+  // 10000 / 2,841283 da 3.519,5368: el USDT viene redondeado a 6 decimales, de ahí la diferencia con la cotización (3.519,5356).
+  assert.ok(Math.abs(c.tasa! - 3519.5356) < 0.01, `tasa ${c.tasa}`);
   assert.equal(m[1].tipo, "deposito");
+});
+
+test("movimiento sintético de VENTA con la misma forma: dólares a pesos", async () => {
+  const [v] = await crearBeloMcp(lector("list_transactions_SINTETICO")).listarMovimientos();
+  assert.equal(v.sentido, "venta");
+  assert.equal(v.descripcion, "Venta de USDT a pesos");
+  assert.equal(v.usd, 10);
+  assert.equal(v.pesos, 34412);
+  assert.ok(Math.abs(v.tasa! - 3441.2) < 0.01);
 });
 
 test("confirmar y consultar siguen sin implementar", async () => {

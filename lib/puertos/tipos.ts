@@ -47,6 +47,8 @@ export interface MovimientoBelo {
   tasa?: number;
   /** Comisión en pesos, si el detalle la trae. */
   comisionCop?: number;
+  /** «venta»: dólares digitales a pesos (el caso de Milo). «compra»: pesos a dólares digitales. */
+  sentido?: "venta" | "compra";
   /** true si el dato es de ejemplo. */
   simulado: boolean;
 }

@@ -121,20 +121,29 @@ const TIPOS: Record<string, MovimientoBelo["tipo"]> = { swap: "swap", deposit: "
 
 export function mapearMovimiento(t: Fila): MovimientoBelo {
   const tipo = TIPOS[t.type] ?? "otro";
+  const m: MovimientoBelo = { fecha: String(t.createdAt ?? "").slice(0, 10), tipo, descripcion: String(t.type ?? "movimiento"), simulado: false };
+  if (tipo !== "swap") return m;
+  // Forma real de receipt.conversion (verificada el 29-nov-2026): { pairCode, type, price, baseAmount, quoteAmount }.
+  // Los montos van por el PAR: baseAmount está en la primera moneda del par y quoteAmount en la segunda, y `type` es relativo a la base.
+  // El `price` viene en unidades de la segunda moneda por cada una de la primera: en COLt/USDT es USDT por peso, no pesos por dólar.
   const conv = t.receipt?.conversion;
-  const m: MovimientoBelo = {
-    fecha: String(t.createdAt ?? "").slice(0, 10),
-    tipo,
-    descripcion: tipo === "swap" ? `Cambio ${t.metadata?.pairCode ?? ""}`.trim() : String(t.type ?? "movimiento"),
-    simulado: false,
-  };
-  if (tipo === "swap") {
-    // El detalle exacto de receipt.conversion no está verificado con datos reales: se leen solo los campos que vengan.
-    m.usd = num(conv?.fromAmount) ?? num(t.amount);
-    m.pesos = num(conv?.toAmount);
-    m.tasa = num(conv?.price);
-    m.comisionCop = num(t.receipt?.fee);
+  const [base, quote] = String(conv?.pairCode ?? "").split("/");
+  const b = num(conv?.baseAmount);
+  const q = num(conv?.quoteAmount);
+  const esUsdtCop = (base === "USDT" && quote === "COLt") || (base === "COLt" && quote === "USDT");
+  if (!conv || b === undefined || q === undefined || !esUsdtCop) {
+    m.descripcion = `Cambio ${conv?.pairCode ?? ""}`.trim();
+    return m;
   }
+  const usd = base === "USDT" ? b : q;
+  const pesos = base === "USDT" ? q : b;
+  const vendioUsdt = (base === "USDT" && conv.type === "SELL") || (base === "COLt" && conv.type === "BUY");
+  m.usd = usd;
+  m.pesos = pesos;
+  if (usd > 0) m.tasa = pesos / usd;
+  m.sentido = vendioUsdt ? "venta" : "compra";
+  m.descripcion = vendioUsdt ? "Venta de USDT a pesos" : "Compra de USDT con pesos";
+  m.comisionCop = num(t.receipt?.fee);
   return m;
 }
 
