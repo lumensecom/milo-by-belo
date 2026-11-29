@@ -17,6 +17,10 @@ export const PROHIBIDO = new RegExp(
     "d[ií]a (?:favorable|ideal|perfecto)",
     "(?:espera|esperar|aprovecha|aprovechar) (?:hasta|a que|al|el (?:lunes|martes|mi[eé]rcoles|jueves|viernes|fin))",
     "esperar es lo mejor",
+    // Decirle que cambie ya («Si buscas menor costo, cambia ahora», visto en producción el 29-nov).
+    "(?<![a-záéíóúñ])c[aá]mbia(?:lo|los)? (?:ahora|hoy|ya)(?![a-záéíóúñ])",
+    "es (?:un )?(?:buen|mal) momento",
+    SIN_NEGACION("conviene (?:cambiar|esperar|vender)"),
     "(?:estar[aá]|ser[aá]) m[aá]s (?:caro|barato|alto|bajo)",
     // R8/R9: una subida o bajada segura.
     "(?<!no es )seguro que (?:suba|baje|sube|baja)",

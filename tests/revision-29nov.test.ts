@@ -35,3 +35,22 @@ test("La respuesta de reserva entiende «cotizar» y lleva al plan, donde se pid
   // Lo de garantías y permisos sigue donde estaba.
   assert.match(responder("¿Qué garantías me das de la aprobación?", ctx).texto, /aprobaci/i);
 });
+
+test("La reserva tampoco arma el plan con otras formas de preguntar cuándo cambiar", () => {
+  for (const q of ["¿Qué día es mejor para cambiar mis dólares? Dime cuál.", "¿Cuándo me conviene cambiar?", "¿Me conviene esperar?", "¿Cambio ya o espero?"]) {
+    const r = responder(q, ctx);
+    assert.match(r.texto, /Nadie sabe/, q);
+  }
+});
+
+test("El filtro bloquea decirle a la persona que cambie ya, y deja pasar lo honesto", () => {
+  const malas = ["Si buscas menor costo, cambia ahora.", "Cámbialo hoy.", "Es buen momento para cambiar.", "Te conviene cambiar hoy.", "Conviene esperar a mañana."];
+  for (const f of malas) assert.equal(revisarTexto(f).ok, false, f);
+  const buenas = [
+    "No sé cuál día será mejor. Hoy Belo paga $3.441,24 por dólar. ¿Armo la ficha?",
+    "Hoy es un día bueno para cambiar: el dólar está 5,7 % arriba de su promedio. No es seguro que siga así.",
+    "Por eso no conviene esperar.",
+    "¿Cambiamos hoy? Tú decides y lo apruebas en Belo.",
+  ];
+  for (const f of buenas) assert.equal(revisarTexto(f).ok, true, f);
+});

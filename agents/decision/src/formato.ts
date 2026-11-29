@@ -23,8 +23,9 @@ export function pct(n: number, decimales = 1): string {
 }
 
 /** Hora de Colombia, no la del servidor: en Vercel el reloj va en UTC y la persona vería «3:21 a. m.» a las 10:21 p. m. */
+/** Si la fecha viene sin zona (por ejemplo «2026-11-28T10:42:00»), se entiende que ya es hora de Colombia. */
 export function hora(iso: string): string {
-  const partes = new Intl.DateTimeFormat("en-US", { timeZone: "America/Bogota", hour: "numeric", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(iso));
+  const partes = new Intl.DateTimeFormat("en-US", { timeZone: "America/Bogota", hour: "numeric", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(/(?:[zZ]|[+-]\d\d:?\d\d)$/.test(iso) ? iso : `${iso}-05:00`));
   const h = Number(partes.find((p) => p.type === "hour")?.value ?? 0) % 24;
   const m = partes.find((p) => p.type === "minute")?.value ?? "00";
   const h12 = h % 12 === 0 ? 12 : h % 12;
