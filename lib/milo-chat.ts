@@ -25,7 +25,7 @@ const modelo = () => process.env.MILO_MODELO || MODELO_POR_DEFECTO;
  * da 200.000 tokens por día POR MODELO, y cada modelo tiene su propia cuota: con el 120b agotado (pasó probando),
  * el 20b sigue respondiendo. Sin esto, Milo seguía «funcionando» pero contestaba con el guion y nadie lo notaba.
  */
-const MODELOS_DE_RESERVA = ["openai/gpt-oss-20b"];
+const MODELOS_DE_RESERVA = ["openai/gpt-oss-20b", "qwen/qwen3.8-27b"];
 
 type PedidoSinModelo = Omit<Parameters<Groq["chat"]["completions"]["create"]>[0], "model" | "stream"> & { stream?: false };
 
