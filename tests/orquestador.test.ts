@@ -66,9 +66,35 @@ test("Ahorro: el % que dice es el del plan y no promete rendimiento", async () =
   assert.match(r.eventos[0].mensaje, /estimado y varía/);
 });
 
-test("Seguridad: detecta el cambio que costó más del doble de lo habitual", async () => {
+test("Seguridad: detecta el cambio que costó más del doble de lo habitual, como explicación y no como alerta", async () => {
   const r = await orquestar(await contexto(), AGENTES.filter((a) => a.id === "seguridad"));
-  assert.ok(r.eventos.some((e) => e.tipo === "alerta" && e.tema === "cobro"));
+  // Un cambio pasado caro no es algo para mirar ya: no debe salir como alerta (la más urgente).
+  assert.ok(r.eventos.some((e) => e.tipo === "explica" && /más del doble/.test(e.mensaje) && e.cifra));
+  assert.equal(r.eventos.filter((e) => e.tipo === "alerta").length, 0);
+});
+
+test("Regla central: con el tope alto igual se pide aprobación, con ficha y vencimiento", async () => {
+  for (const topeUsd of [0, 300, 20_000]) {
+    const r = await orquestar(await contexto({ topeUsd }), AGENTES.filter((a) => a.id === "cambio"));
+    const pide = r.eventos.find((e) => e.tipo === "pide-aprobacion");
+    assert.ok(pide, `tope ${topeUsd}: no pidió aprobación`);
+    assert.ok(pide.aprobacion?.venceEn, `tope ${topeUsd}: la ficha no trae vencimiento`);
+    assert.ok(!Number.isNaN(Date.parse(pide.aprobacion.venceEn)));
+  }
+});
+
+test("Ningún agente dice que Milo cambia «sin preguntar»", async () => {
+  const c = await contexto();
+  const r = await orquestar({ ...c, cuenta: { ...c.cuenta, permisos: { ...c.cuenta.permisos, operar: true } } });
+  for (const e of r.eventos) assert.doesNotMatch(e.mensaje, /sin preguntar/i, e.mensaje);
+});
+
+test("R13: el aviso de la cuenta (simulada o real) siempre llega, aunque se llene el máximo", async () => {
+  for (const cambios of [{}, { gastosCop: 9_000_000 }, { impuestosPct: 60 }, { topeUsd: 20_000 }]) {
+    const r = await orquestar(await contexto(cambios));
+    assert.ok(r.eventos.length <= 8, `más de 8 eventos: ${r.eventos.length}`);
+    assert.ok(r.eventos.some((e) => e.origen === "belo"), `falta el aviso de la cuenta con ${JSON.stringify(cambios)}`);
+  }
 });
 
 test("Seguridad: con cambios parejos no alerta", async () => {

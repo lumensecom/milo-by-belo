@@ -55,8 +55,14 @@ export function revisarEvento(e: EventoMilo): VeredictoRegla {
   return { ok: true };
 }
 
-const conLimite = <T,>(p: Promise<T> | T, ms: number): Promise<T> =>
-  Promise.race([Promise.resolve(p), new Promise<T>((_, no) => setTimeout(() => no(new Error(`Pasó el límite de ${ms / 1000} s.`)), ms))]);
+const conLimite = <T,>(p: Promise<T> | T, ms: number): Promise<T> => {
+  let t: ReturnType<typeof setTimeout> | undefined;
+  const limite = new Promise<T>((_, no) => {
+    t = setTimeout(() => no(new Error(`Pasó el límite de ${ms / 1000} s.`)), ms);
+  });
+  // El temporizador se limpia apenas el agente responde, para no dejar uno vivo por agente en cada pedido.
+  return Promise.race([Promise.resolve(p), limite]).finally(() => clearTimeout(t));
+};
 
 function normalizar(r: RespuestaAgente | EventoMilo[]): RespuestaAgente {
   return Array.isArray(r) ? { eventos: r } : r;
@@ -68,7 +74,7 @@ export async function orquestar(
   opciones: { limiteMs?: number; max?: number } = {},
 ): Promise<ResultadoOrquestacion> {
   const limite = opciones.limiteMs ?? 5000;
-  const max = opciones.max ?? 10;
+  const max = opciones.max ?? 8; // O6: como máximo 8 eventos
   const trazas: Traza[] = [];
   const bloqueados: Bloqueo[] = [];
   const advertencias: string[] = [];
@@ -110,6 +116,12 @@ export async function orquestar(
   const orden = new Map(agentes.map((a, i) => [a.id, i]));
   unicos.sort((x, y) => PRIORIDAD[y.tipo] - PRIORIDAD[x.tipo] || (orden.get(x.origen) ?? 0) - (orden.get(y.origen) ?? 0));
   const eventos = unicos.slice(0, max);
+  // R13: lo simulado se dice. El aviso del agente Belo (cuenta de ejemplo o real) tiene prioridad baja,
+  // pero no puede quedar fuera por el máximo: si se cortó, reemplaza al último evento.
+  const avisoCuenta = unicos.find((e) => e.origen === "belo");
+  if (avisoCuenta && max > 0 && !eventos.includes(avisoCuenta)) {
+    eventos[Math.min(eventos.length, max) - 1] = avisoCuenta;
+  }
 
   trazas.sort((x, y) => (orden.get(x.agente) ?? 0) - (orden.get(y.agente) ?? 0));
   const fallaron = trazas.filter((t) => t.error).length;

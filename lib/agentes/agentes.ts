@@ -94,11 +94,13 @@ export const seguridad: Agente = {
       pcts.forEach((x, i) => { if (x > pcts[peor]) peor = i; });
       if (pcts[peor] > med * 2 && pcts[peor] > 2) {
         const m = cambios[peor];
-        ev.push({ agente: "seguridad", tipo: "alerta", tema: "cobro", mensaje: `El ${m.fecha} un cambio (${m.descripcion.replace("Cambio por ", "")}) costó ${pct(pcts[peor], 1)} frente a la TRM, más del doble de lo habitual${m.simulado ? ". Es un dato de ejemplo" : ""}.`, cifra: `−${cop(m.comisionCop!)}` });
+        // Es un cambio pasado que salió caro, no un fraude ni algo para mirar ya: va como explicación,
+        // no como alerta (la alerta es lo más urgente y pone a Milo asustado; ver docs/mascota/expresiones-milo.md).
+        ev.push({ agente: "seguridad", tipo: "explica", mensaje:`El ${m.fecha} un cambio (${m.descripcion.replace("Cambio por ", "")}) costó ${pct(pcts[peor], 1)} frente a la TRM, más del doble de lo habitual${m.simulado ? ". Es un dato de ejemplo" : ""}.`, cifra: `−${cop(m.comisionCop!)}` });
       }
     }
     if (c.cuenta.permisos.operar) {
-      ev.push({ agente: "seguridad", tipo: "explica", mensaje: `Operar está encendido: Milo puede preparar cambios hasta ${usd(c.params.topeUsd)} sin preguntar. Apágalo cuando no lo uses.`, cifra: usd(c.params.topeUsd) });
+      ev.push({ agente: "seguridad", tipo: "explica", mensaje: `Operar está encendido: Milo puede pedir cotizaciones; cada cambio lo apruebas tú en belo. Hasta ${usd(c.params.topeUsd)} no te avisa antes de cotizar.`, cifra: usd(c.params.topeUsd) });
     }
     return ev;
   },
@@ -111,13 +113,14 @@ export const historial: Agente = {
   estado: "simulado",
   duenio: "Felipe (con Carlos)",
   resuelve: "Cuánto te costó cada cambio frente a la TRM",
-  agenteEvento: "gastos",
+  // Sus datos son de cambios de dólares, así que viajan con la etiqueta de «cambio», no de «gastos».
+  agenteEvento: "cambio",
   ejecutar: (c) => {
     if (!c.movimientosConCosto) {
       return { eventos: [], nota: "Falta el detalle de cada cambio en el MCP: sin él no calculo lo que costaron." };
     }
     return insightsDe(c.movimientosConCosto).map<EventoMilo>((i) => ({
-      agente: "gastos",
+      agente: "cambio",
       tipo: "explica",
       mensaje: `${i.titulo}: ${i.texto} Son datos de ejemplo.`,
       cifra: i.cifra,
