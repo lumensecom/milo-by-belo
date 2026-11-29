@@ -136,24 +136,41 @@ export const historial: Agente = {
 };
 
 /** Predicción: una señal más, nunca una promesa. Solo habla si el modelo pasa la prueba hacia adelante. */
+/**
+ * Lo que dice el agente de predicción, con su prueba a la vista. La señal SIEMPRE aparece, pero Milo nunca la hace pasar
+ * por más de lo que es: si el modelo no le gana a «repetir la dirección que más se repite», lo dice con las dos cifras y
+ * aclara que no la usa para decidir. Así se ve el modelo y se ve su honestidad, y no se promete nada (reglas 8 y 9).
+ */
+export function mensajePrediccion(direccion: "sube" | "baja" | "estable", dias: number, aciertoPct: number, referenciaPct: number, usable: boolean): string {
+  const acierto = pct(aciertoPct, 0);
+  if (usable) {
+    if (direccion === "estable") return `El modelo no ve una dirección clara en ${dias} días, con ${acierto} de acierto en su prueba. No es seguro.`;
+    const sentido = direccion === "sube" ? "al alza" : "a la baja";
+    return `El modelo ve una tendencia ${sentido} en ${dias} días, con ${acierto} de acierto en su prueba. No es seguro.`;
+  }
+  const prueba = `acierta ${acierto} frente a ${pct(referenciaPct, 0)} de repetir la dirección más común: no la uso para decidir. No es seguro.`;
+  if (direccion === "estable") return `Mi modelo de tendencia no ve una dirección clara en ${dias} días y ${prueba}`;
+  const sentido = direccion === "sube" ? "al alza" : "a la baja";
+  return `Mi modelo de tendencia ve la tasa ${sentido} en ${dias} días, pero ${prueba}`;
+}
+
 export const prediccion: Agente = {
   id: "prediccion",
   nombre: "Predicción",
   estado: "puerto",
   duenio: "Santiago B",
-  resuelve: "Una señal sobre la tasa, solo si se la ganó a «cambiar el mismo día»",
+  resuelve: "Una señal sobre la tasa, con su prueba a la vista; solo cuenta para decidir si le gana a «cambiar el mismo día»",
   agenteEvento: "prediccion",
   ejecutar: async (c) => {
     const modelo = getPrediccion();
     const h = 3;
     const ev = await evaluarModelo(modelo, c.historialTrm, h);
-    if (!ev.usable || ev.aciertoPct == null) {
-      return { eventos: [], nota: `Sin señal: ${modelo.nombre} acierta ${pct(ev.aciertoPct ?? 0, 0)} frente a ${pct(ev.baselineMayoriaPct, 0)} de la dirección que más se repite. No la uso.` };
-    }
     const p = await modelo.predecir(c.historialTrm, h);
-    if (!p || p.direccion === "estable") return { eventos: [], nota: "El modelo no ve una dirección clara." };
-    const sentido = p.direccion === "sube" ? "al alza" : "a la baja";
-    return [{ agente: "prediccion", tipo: "explica", mensaje: `El modelo ve una tendencia ${sentido} en ${h} días, con ${pct(ev.aciertoPct, 0)} de acierto en su prueba. No es seguro.`, cifra: `${pct(ev.aciertoPct, 0)} de acierto` }];
+    if (!p || ev.aciertoPct == null) return { eventos: [], nota: "El modelo no pudo dar una predicción con estos datos." };
+    const nota = ev.usable ? undefined : `Sin señal: ${modelo.nombre} acierta ${pct(ev.aciertoPct, 0)} frente a ${pct(ev.baselineMayoriaPct, 0)} de la dirección que más se repite. No la uso para decidir.`;
+    const mensaje = mensajePrediccion(p.direccion, h, ev.aciertoPct, ev.baselineMayoriaPct, ev.usable);
+    const cifra = ev.usable ? `${pct(ev.aciertoPct, 0)} de acierto` : `${pct(ev.aciertoPct, 0)} frente a ${pct(ev.baselineMayoriaPct, 0)}`;
+    return { eventos: [{ agente: "prediccion", tipo: "explica", mensaje, cifra }], nota };
   },
 };
 

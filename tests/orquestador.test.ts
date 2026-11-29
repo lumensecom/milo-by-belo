@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { orquestar, revisarEvento } from "../lib/orquestador.ts";
-import { AGENTES } from "../lib/agentes/agentes.ts";
+import { AGENTES, mensajePrediccion } from "../lib/agentes/agentes.ts";
+import { revisarTexto } from "../lib/reglas-texto.ts";
 import { PARAMETROS_POR_DEFECTO, limpiarParametros, planDesdeDatos, type ParametrosPlan } from "../lib/plan.ts";
 import { beloSimulado } from "../lib/puertos/belo-simulado.ts";
 import { movimientosDeEjemplo } from "../lib/historial.ts";
@@ -112,10 +113,48 @@ test("Historial: cuatro insights con cifra; sin detalle real, lo explica en la t
   assert.match(sin.trazas[0].nota ?? "", /detalle/);
 });
 
-test("Predicción: mientras el modelo no pase la prueba, no habla y la traza explica por qué", async () => {
+test("Predicción: si el modelo no pasa la prueba, igual aparece, diciendo su acierto frente a la referencia y que no se usa para decidir", async () => {
   const r = await orquestar(await contexto(), AGENTES.filter((a) => a.id === "prediccion"));
-  assert.equal(r.eventos.length, 0);
-  assert.match(r.trazas[0].nota ?? "", /Sin señal/);
+  assert.equal(r.eventos.length, 1);
+  const e = r.eventos[0];
+  assert.equal(e.tipo, "explica");
+  assert.match(e.mensaje, /acierta \d+%/);
+  assert.match(e.mensaje, /frente a \d+%/);
+  assert.match(e.mensaje, /no la uso para decidir/);
+  assert.equal(r.bloqueados.length, 0, "tiene que pasar las reglas 8, 9 y 10");
+  assert.match(r.trazas[0].nota ?? "", /Sin señal/, "la traza sigue diciendo por qué no se usa");
+});
+
+test("Predicción: aunque haya más eventos que el máximo, su lugar queda reservado y el tope de 8 se respeta", async () => {
+  const r = await orquestar(await contexto());
+  assert.ok(r.eventos.length <= 8, `no pasa de 8 (hay ${r.eventos.length})`);
+  assert.ok(r.eventos.some((e) => e.origen === "prediccion"), "el modelo se ve aunque los demás agentes hablen más");
+  assert.ok(r.eventos.some((e) => e.origen === "belo"), "y el aviso de cuenta tampoco se pierde");
+});
+
+test("Predicción: con un máximo de 1, manda lo más urgente y la predicción no lo desplaza", async () => {
+  const alerta: EventoMilo = { agente: "seguridad", tipo: "alerta", mensaje: "Cobro raro de $283.988.", cifra: "$283.988" };
+  const r = await orquestar(await contexto(), [agenteFijo("seguridad", [alerta]), ...AGENTES.filter((a) => a.id === "prediccion")], { max: 1 });
+  assert.equal(r.eventos.length, 1);
+  assert.equal(r.eventos[0].tipo, "alerta");
+});
+
+test("Predicción: el mensaje no promete nada en ninguna dirección, con o sin prueba superada", () => {
+  for (const direccion of ["sube", "baja", "estable"] as const) {
+    for (const usable of [true, false]) {
+      const m = mensajePrediccion(direccion, 3, 43, 55, usable);
+      assert.ok(revisarTexto(m).ok, `pasa las reglas: ${m}`);
+      assert.match(m, /43%/);
+    }
+  }
+});
+
+test("Predicción: si no supera la prueba lo dice de frente; si la supera, no dice que no la usa", () => {
+  assert.match(mensajePrediccion("sube", 3, 43, 55, false), /no la uso para decidir/);
+  assert.doesNotMatch(mensajePrediccion("sube", 3, 60, 55, true), /no la uso/);
+  assert.match(mensajePrediccion("sube", 3, 43, 55, false), /al alza/);
+  assert.match(mensajePrediccion("baja", 3, 43, 55, false), /a la baja/);
+  assert.match(mensajePrediccion("estable", 3, 43, 55, false), /no ve una dirección clara/);
 });
 
 test("R8/R9: se descarta lo que promete el mejor día, una subida segura o rendimiento", async () => {

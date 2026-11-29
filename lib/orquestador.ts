@@ -122,6 +122,15 @@ export async function orquestar(
   if (avisoCuenta && max > 0 && !eventos.includes(avisoCuenta)) {
     eventos[Math.min(eventos.length, max) - 1] = avisoCuenta;
   }
+  // La predicción también tiene su lugar: es de las de menor urgencia y el máximo la dejaba siempre fuera, aunque lo que
+  // dice es justo su prueba («acierta 46 % frente a 55 %: no la uso para decidir»). Reemplaza al último evento que no sea
+  // el aviso de cuenta, y solo si hay más de un lugar: con max 1, manda lo más urgente.
+  const avisoPrediccion = unicos.find((e) => e.origen === "prediccion");
+  if (avisoPrediccion && max > 1 && !eventos.includes(avisoPrediccion)) {
+    let i = Math.min(eventos.length, max) - 1;
+    while (i >= 0 && eventos[i] === avisoCuenta) i--;
+    if (i >= 0) eventos[i] = avisoPrediccion;
+  }
 
   trazas.sort((x, y) => (orden.get(x.agente) ?? 0) - (orden.get(y.agente) ?? 0));
   const fallaron = trazas.filter((t) => t.error).length;
