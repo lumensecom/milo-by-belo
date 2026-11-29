@@ -20,6 +20,38 @@ import { REGLAS, UMBRAL_DERIVA_PCT } from "./reglas.ts";
 const MODELO_POR_DEFECTO = "openai/gpt-oss-120b";
 const modelo = () => process.env.MILO_MODELO || MODELO_POR_DEFECTO;
 
+/**
+ * Si el principal se queda sin cuota, Milo prueba estos antes de caer en las frases fijas. El plan gratis de Groq
+ * da 200.000 tokens por día POR MODELO, y cada modelo tiene su propia cuota: con el 120b agotado (pasó probando),
+ * el 20b sigue respondiendo. Sin esto, Milo seguía «funcionando» pero contestaba con el guion y nadie lo notaba.
+ */
+const MODELOS_DE_RESERVA = ["openai/gpt-oss-20b"];
+
+type PedidoSinModelo = Omit<Parameters<Groq["chat"]["completions"]["create"]>[0], "model" | "stream"> & { stream?: false };
+
+/**
+ * Pide la respuesta al primer modelo de la lista y, solo si ese está sin cuota (429), al siguiente.
+ * Cualquier otro error se propaga tal cual: un 500 o un pedido mal armado no se arregla cambiando de modelo,
+ * y probar otro lo escondería.
+ */
+export async function crearConReserva(
+  cliente: Groq,
+  pedido: PedidoSinModelo,
+  modelos: string[] = [modelo(), ...MODELOS_DE_RESERVA.filter((m) => m !== modelo())],
+) {
+  let ultimoError: unknown;
+  for (const m of modelos) {
+    try {
+      return await cliente.chat.completions.create({ ...pedido, model: m });
+    } catch (error: unknown) {
+      if ((error as { status?: number }).status !== 429) throw error;
+      ultimoError = error;
+      console.error(`[milo-chat] ${m} sin cuota (429): pruebo el siguiente modelo`);
+    }
+  }
+  throw ultimoError;
+}
+
 export type Modo = "accion" | "ayuda";
 
 export interface Mensaje {
@@ -166,8 +198,7 @@ export async function conversar(
   try {
     // Hasta tres vueltas: el modelo pide cifras, se las damos, y responde. Más de eso es que se perdió.
     for (let vuelta = 0; vuelta < 3; vuelta++) {
-      const respuesta = await cliente.chat.completions.create({
-        model: modelo(),
+      const respuesta = await crearConReserva(cliente, {
         // gpt-oss «piensa» antes de escribir y ese pensamiento cuenta como tokens de salida: con 300 y el
         // razonamiento por defecto se gastaban 172 en pensar y a veces no quedaba nada para responder.
         // El contenido llegaba vacío y era este código el que decía «no tengo una respuesta». Con esfuerzo
@@ -203,8 +234,12 @@ export async function conversar(
       }
     }
     return { dice: "Me enredé buscando esa cifra. ¿La preguntas de otra forma?", falla: true, fuentes };
-  } catch {
+  } catch (error: unknown) {
     // Límite del plan gratis (429), tiempo agotado o red: quien llama responde con la versión fija.
+    // Se deja constancia en el log del servidor: tragarse el error en silencio escondió durante horas que Milo
+    // estaba respondiendo con las frases fijas y no con el modelo. A la persona no se le muestra nada técnico.
+    const e = error as { status?: number; message?: string };
+    console.error(`[milo-chat] el modelo falló (HTTP ${e.status ?? "?"}): ${String(e.message ?? error).slice(0, 300)}`);
     return { dice: "", falla: true, fuentes };
   }
 }
