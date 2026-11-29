@@ -8,6 +8,7 @@ import { eventosDeDecision, eventosDeRecibo } from "../agents/decision/src/event
 import { hoyIso } from "../agents/decision/src/formato.ts";
 import type { EntradaDecision, PuntoTrm, Reglas } from "../agents/decision/src/tipos.ts";
 import { historialHasta, historialTrmWeb, trmVigente } from "./trm.ts";
+import { ajustar, LIMITES, type CampoLimitado } from "./limites.ts";
 
 export interface ParametrosPlan {
   /** El pago que llegó, en dólares. */
@@ -23,17 +24,21 @@ export interface ParametrosPlan {
 export const PARAMETROS_POR_DEFECTO: ParametrosPlan = { pagoUsd: 1500, gastosCop: 2_500_000, impuestosPct: 20, topeUsd: 300 };
 
 export function limpiarParametros(p: Partial<ParametrosPlan>): ParametrosPlan {
-  const n = (v: unknown, d: number, min: number, max: number) => {
-    const x = Number(v);
-    return Number.isFinite(x) ? Math.min(max, Math.max(min, x)) : d;
-  };
+  return limpiarConAvisos(p).params;
+}
+
+/** Igual que limpiarParametros, pero dice qué tuvo que ajustar (para no ajustar en silencio). */
+export function limpiarConAvisos(p: Partial<ParametrosPlan> | null | undefined): { params: ParametrosPlan; ajustes: string[] } {
+  const entrada = p && typeof p === "object" && !Array.isArray(p) ? p : {};
   const d = PARAMETROS_POR_DEFECTO;
-  return {
-    pagoUsd: n(p.pagoUsd, d.pagoUsd, 50, 20_000),
-    gastosCop: n(p.gastosCop, d.gastosCop, 0, 100_000_000),
-    impuestosPct: n(p.impuestosPct, d.impuestosPct, 0, 60),
-    topeUsd: n(p.topeUsd, d.topeUsd, 0, 20_000),
-  };
+  const ajustes: string[] = [];
+  const params = {} as ParametrosPlan;
+  for (const campo of Object.keys(LIMITES) as CampoLimitado[]) {
+    const r = ajustar(campo, entrada[campo], d[campo]);
+    params[campo] = r.valor;
+    if (r.aviso) ajustes.push(r.aviso.charAt(0).toUpperCase() + r.aviso.slice(1));
+  }
+  return { params, ajustes };
 }
 
 export interface DatosDelDia {
@@ -96,10 +101,11 @@ export function planDesdeDatos(params: ParametrosPlan, datos: DatosDelDia) {
 }
 
 export async function calcularPlan(entrada: Partial<ParametrosPlan> = {}) {
-  const params = limpiarParametros(entrada);
+  const { params, ajustes } = limpiarConAvisos(entrada);
   const { puntos, fuente } = await historialTrmWeb("2025-01-01");
   const precio = await precioBelo("USDT/COLt");
-  return planDesdeDatos(params, { hoy: hoyIso(), puntos, fuenteTrm: fuente, precio });
+  // `ajustes`: lo que se movió para quedar en rango (por ejemplo, un pago de 0 pasa al mínimo de US$50). Nunca en silencio.
+  return { ...planDesdeDatos(params, { hoy: hoyIso(), puntos, fuenteTrm: fuente, precio }), ajustes };
 }
 
 export type ResultadoPlan = ReturnType<typeof planDesdeDatos>;

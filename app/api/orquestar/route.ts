@@ -9,8 +9,16 @@ export async function GET() {
   return manejar(async () => orquestar(await contextoDe()));
 }
 
-/** POST { pagoUsd, gastosCop, impuestosPct, topeUsd } → lo mismo, para el pago que se indique. */
+/**
+ * POST { pagoUsd, gastosCop, impuestosPct, topeUsd } → lo mismo, para el pago que se indique.
+ * Si algún valor estaba fuera de rango se ajusta y se dice en `ajustes` (y en las advertencias), nunca en silencio.
+ */
 export async function POST(req: Request) {
   const cuerpo = await req.json().catch(() => ({}));
-  return manejar(async () => orquestar(await contextoDe(cuerpo ?? {})));
+  return manejar(async () => {
+    const ctx = await contextoDe(cuerpo ?? {});
+    const r = await orquestar(ctx);
+    const ajustes = ctx.ajustes ?? [];
+    return { ...r, ajustes, advertencias: [...ajustes.map((a) => `Entrada: ${a}`), ...r.advertencias] };
+  });
 }

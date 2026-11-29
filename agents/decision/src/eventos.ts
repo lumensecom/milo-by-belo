@@ -35,19 +35,23 @@ export function eventosDeDecision(d: Decision): EventoMilo[] {
     ev.push({ agente: "cambio", tipo: "todo-bien", mensaje: d.explicacion });
   } else if (d.accion === "esperar") {
     ev.push({ agente: "cambio", tipo: "explica", mensaje: d.explicacion });
-  } else if (d.requiereAprobacion && d.ruta?.pesos) {
+  } else if (d.ruta?.pesos) {
+    // Regla del reto: la persona aprueba CADA operación. El tope solo decide si Milo avisa antes de
+    // cotizar (requiereAprobacion / «pasa_el_tope»); nunca si se pide aprobación.
     const r = d.ruta;
     ev.push({
       agente: "cambio",
       tipo: "pide-aprobacion",
       mensaje: `${plan} ¿Apruebas el cambio?`,
+      cifra: `${cop(r.pesos!)} a pesos`,
       aprobacion: {
         monto: `${fUsd(d.usdAhora).replace("US$", "")} dólares digitales`,
         recibe: `${cop(r.pesos!)} pesos`,
         tasa: `${tasa(r.tasaEfectiva!)} por dólar`,
         comision: `frente a la TRM: ${cop(r.costoVsTrmCop!)} (${pct(r.costoVsTrmPct!)})`,
         desde: "tu saldo en dólares digitales",
-        venceEn: "",
+        // La cotización de belo vence a los 15 minutos.
+        venceEn: new Date(Date.now() + 15 * 60_000).toISOString(),
       },
     });
   } else {

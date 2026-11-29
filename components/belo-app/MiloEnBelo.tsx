@@ -9,6 +9,7 @@ import { Milo } from "@/components/milo/Milo";
 import { useMilo } from "@/components/milo/useMilo";
 import type { EventoMilo } from "@/components/milo/eventos";
 import type { ResultadoPlan } from "@/lib/plan";
+import { ajustar, LIMITES } from "@/lib/limites";
 import { cop, hora, pct, tasa, usd } from "@/agents/decision/src/formato.ts";
 import s from "./belo-app.module.css";
 
@@ -42,10 +43,22 @@ interface ReciboGuardado {
 function leerReglas(): Reglas {
   try {
     const r = JSON.parse(localStorage.getItem(CLAVE) ?? "null");
-    return r ? { ...POR_DEFECTO, ...r } : POR_DEFECTO;
+    return r ? enRango({ ...POR_DEFECTO, ...r }).reglas : POR_DEFECTO;
   } catch {
     return POR_DEFECTO;
   }
+}
+
+/** Deja las reglas en los rangos que acepta el plan (lib/limites.ts) y dice qué se ajustó. */
+function enRango(r: Reglas): { reglas: Reglas; avisos: string[] } {
+  const reglas = { ...r };
+  const avisos: string[] = [];
+  for (const k of Object.keys(LIMITES) as (keyof Reglas)[]) {
+    const a = ajustar(k, r[k], POR_DEFECTO[k]);
+    reglas[k] = a.valor;
+    if (a.aviso) avisos.push(a.aviso.charAt(0).toUpperCase() + a.aviso.slice(1));
+  }
+  return { reglas, avisos };
 }
 function guardarReglas(r: Reglas) {
   try {
@@ -70,6 +83,8 @@ export function MiloEnBelo() {
   const [restan, setRestan] = useState(VIDA_COTIZACION_S);
   const [recibos, setRecibos] = useState<ReciboGuardado[]>([]);
   const [saldo, setSaldo] = useState({ dolares: POR_DEFECTO.pagoUsd, pesos: 0, impuestos: 0 });
+  // Un pago se reparte una sola vez: después de aprobar, no se puede volver a aprobar el mismo pago.
+  const [repartido, setRepartido] = useState(false);
   const vidaS = useRef(VIDA_COTIZACION_S);
 
   const cargar = useCallback(
@@ -130,12 +145,17 @@ export function MiloEnBelo() {
 
   function abrirPlan() {
     if (!datos) return;
+    // Si el pago ya se repartió, se muestra el recibo en vez de volver a ofrecer el plan.
+    if (repartido && recibos[0]) {
+      setVista({ tipo: "recibo", id: recibos[0].id });
+      return;
+    }
     setVista({ tipo: "plan" });
     for (const e of datos.eventos) if (e.tipo !== "pide-aprobacion") milo.emitir(e as EventoMilo);
   }
 
   function abrirAprobacion() {
-    if (!d || !ruta || ruta.pesos == null) return;
+    if (repartido || !d || !ruta || ruta.pesos == null) return;
     setRestan(vidaS.current);
     setHoja(true);
     milo.emitir({
@@ -154,7 +174,7 @@ export function MiloEnBelo() {
   }
 
   function aprobar() {
-    if (!datos?.recibo || !d || !plan) return;
+    if (repartido || !datos?.recibo || !d || !plan) return;
     const r = datos.recibo;
     const linea = r.texto.split("\n").find((l) => l.startsWith("Por qué:"))?.replace("Por qué: ", "") ?? "";
     const porQue = linea.charAt(0).toUpperCase() + linea.slice(1);
@@ -175,7 +195,9 @@ export function MiloEnBelo() {
       quedaUsd: r.usdQueQuedan,
     };
     setRecibos((x) => [guardado, ...x]);
-    setSaldo((x) => ({ dolares: plan.libresUsd, pesos: x.pesos + r.pesos, impuestos: x.impuestos + plan.impuestosUsd }));
+    // Saldo después de repartir este pago (no se acumula: un pago se reparte una sola vez).
+    setSaldo({ dolares: plan.libresUsd, pesos: r.pesos, impuestos: plan.impuestosUsd });
+    setRepartido(true);
     setHoja(false);
     milo.resolverAprobacion();
     milo.limpiar(); // lo que quedaba en cola (por ejemplo, el aviso del día) ya no aplica al recibo
@@ -238,12 +260,14 @@ export function MiloEnBelo() {
           <Milo estado={milo.estado} ancho={104} texto={milo.evento?.sticker} />
           <div className={s.miloTexto}>
             <div className={s.miloAgente}>Milo</div>
-            {mensaje ?? (datos ? `Te llegó un pago de ${usd(datos.params.pagoUsd)} de Cliente en EE. UU. ¿Armamos el plan?` : "Reviso la tasa de hoy…")}
+            {repartido
+              ? `Ya repartiste el pago de ${usd(datos?.params.pagoUsd ?? 0)}. Tu recibo está guardado.`
+              : (mensaje ?? (datos ? `Te llegó un pago de ${usd(datos.params.pagoUsd)} de Cliente en EE. UU. ¿Armamos el plan?` : "Reviso la tasa de hoy…"))}
           </div>
         </div>
         {error && <div className={s.error}>{error}</div>}
         <button className={s.boton} onClick={error ? () => void cargar(reglas) : abrirPlan} disabled={!datos && !error}>
-          {error ? "Intentar otra vez" : datos ? "Ver mi plan ›" : "Cargando las cifras de hoy…"}
+          {error ? "Intentar otra vez" : repartido ? "Ver el recibo ›" : datos ? "Ver mi plan ›" : "Cargando las cifras de hoy…"}
         </button>
       </div>
 
@@ -258,7 +282,7 @@ export function MiloEnBelo() {
             </span>
             {d?.aviso?.raro && (
               <span className={`${s.chip} ${d.aviso.sentido === "alto" ? s.chipMenta : s.chipAviso}`}>
-                Día raro: {d.aviso.desviacionPct >= 0 ? "+" : "−"}
+                {d.aviso.sentido === "alto" ? "Día bueno" : "Día raro"}: {d.aviso.desviacionPct >= 0 ? "+" : "−"}
                 {pct(Math.abs(d.aviso.desviacionPct))}
               </span>
             )}
@@ -388,10 +412,11 @@ export function MiloEnBelo() {
           {d.aviso?.raro && (
             <div className={`${s.tarjeta} ${s.seccion}`}>
               <span className={`${s.chip} ${d.aviso.sentido === "alto" ? s.chipMenta : s.chipAviso}`}>
-                Día raro · {d.aviso.desviacionPct >= 0 ? "+" : "−"}
+                {d.aviso.sentido === "alto" ? "Día bueno" : "Día raro"} · {d.aviso.desviacionPct >= 0 ? "+" : "−"}
                 {pct(Math.abs(d.aviso.desviacionPct))} sobre el promedio de 20 días
               </span>
-              <p style={{ marginTop: 10 }}>{d.aviso.texto}</p>
+              {/* Si Milo ya lo está diciendo arriba, no se repite el mismo párrafo. */}
+              {mensaje !== d.aviso.texto && <p style={{ marginTop: 10 }}>{d.aviso.texto}</p>}
             </div>
           )}
 
@@ -406,9 +431,11 @@ export function MiloEnBelo() {
             </details>
           </div>
 
-          <button className={s.boton} onClick={abrirAprobacion}>
-            Aprobar el cambio
-          </button>
+          {!repartido && (
+            <button className={s.boton} onClick={abrirAprobacion}>
+              Aprobar el cambio
+            </button>
+          )}
           <button className={s.enlace} onClick={() => irTab("reglas")}>
             Cambiar mis reglas
           </button>
@@ -519,6 +546,8 @@ export function MiloEnBelo() {
         <input
           type="number"
           inputMode="numeric"
+          min={LIMITES[k].min}
+          max={LIMITES[k].max}
           value={borrador[k]}
           onChange={(e) => setBorrador({ ...borrador, [k]: Number(e.target.value) })}
           style={{ width: 130, height: 40, borderRadius: 10, border: "1px solid var(--border)", padding: "0 10px", textAlign: "right", fontSize: 16, background: "var(--surface)", color: "var(--text)" }}
@@ -553,15 +582,21 @@ export function MiloEnBelo() {
             El % lo decides tú. Milo no calcula impuestos.
           </div>
         </div>
-        {campo("topeUsd", "Cambiar sin preguntarme hasta (US$)", "En belo, igual apruebas cada cambio en la app.")}
+        {campo("topeUsd", "Avísame antes de cotizar si pasa de (US$)", "Igual apruebas cada cambio en la app de belo.")}
       </div>
       <button
         className={s.boton}
         onClick={() => {
-          setReglas(borrador);
-          guardarReglas(borrador);
-          setSaldo({ dolares: borrador.pagoUsd, pesos: 0, impuestos: 0 });
-          void cargar(borrador);
+          // Los mismos rangos que usa el servidor: así el saldo y el plan muestran la misma cifra, y lo ajustado se dice.
+          const { reglas: nuevas, avisos } = enRango(borrador);
+          setBorrador(nuevas);
+          setReglas(nuevas);
+          guardarReglas(nuevas);
+          setSaldo({ dolares: nuevas.pagoUsd, pesos: 0, impuestos: 0 });
+          setRepartido(false); // reglas nuevas = un pago nuevo para la simulación
+          void cargar(nuevas).then(() => {
+            if (avisos.length) milo.emitir({ agente: "cambio", tipo: "explica", mensaje: avisos.join(" "), cifra: usd(nuevas.pagoUsd) });
+          });
           irTab("inicio");
         }}
       >
