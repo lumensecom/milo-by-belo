@@ -16,6 +16,14 @@ import { Icono } from "./ui";
 
 /** «hablar» es la casa de Milo: el panel abre ahí. Los demás son salidas, no el menú principal. */
 type Modo = "hablar" | "escribir" | "opciones" | "hallazgos";
+
+/**
+ * Lo primero que dice Milo apenas la persona termina de hablar, mientras entiende y piensa. Entre que se
+ * calla y Milo contesta pasan ~3 s, y en voz el silencio se siente como si estuviera colgado: un «mmm» o un
+ * «déjame ver» avisa que escuchó. Son archivos ya generados (public/milo/voz): suenan al instante y no
+ * gastan créditos de voz. Duran ~1 s a propósito: más largos se pisarían con la respuesta.
+ */
+const MULETILLAS = ["/milo/voz/dejame-ver.mp3", "/milo/voz/mmm.mp3", "/milo/voz/veamos.mp3"];
 type Mensaje = { de: "yo" | "milo"; texto: string; cifra?: string; accion?: Respuesta["accion"] };
 
 interface Props {
@@ -65,6 +73,9 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
    * callar corta lo que suena pero no lo que viene en camino, y Milo contesta desde un panel ya cerrado.
    */
   const sesion = useRef(0);
+  /** Las muletillas ya cargadas, para que suenen sin esperar a descargarse. */
+  const muletillas = useRef<HTMLAudioElement[]>([]);
+  const ultimaMuletilla = useRef(-1);
   /** Lo que los ocho agentes encontraron al abrir el panel, ya pasado por la capa de reglas. */
   const [hallazgos, setHallazgos] = useState<EventoOrquestado[] | null>(null);
 
@@ -213,6 +224,36 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
   /** Lo más urgente que encontraron los agentes. El orquestador ya los ordenó por prioridad. */
   const loPrimero = hallazgos?.[0] ?? null;
 
+  // Se cargan al abrir el panel: si se pidieran recién cuando hacen falta, el «mmm» llegaría tarde.
+  useEffect(() => {
+    muletillas.current = MULETILLAS.map((src) => {
+      const audio = new Audio(src);
+      audio.preload = "auto";
+      return audio;
+    });
+  }, []);
+
+  /** Un sonido corto para llenar la espera. Nunca el mismo dos veces seguidas: repetido se vuelve un tic. */
+  const decirMuletilla = () => {
+    const lista = muletillas.current;
+    if (!lista.length) return;
+    let i = Math.floor(Math.random() * lista.length);
+    if (i === ultimaMuletilla.current) i = (i + 1) % lista.length;
+    ultimaMuletilla.current = i;
+    lista[i].currentTime = 0;
+    lista[i].play().catch(() => {
+      // Si el navegador no la deja sonar, no pasa nada: la respuesta llega igual.
+    });
+  };
+
+  // Apenas la voz de la persona se corta y empieza a transcribirse, Milo avisa que escuchó. Solo si hay
+  // conversación en curso: si ya se fue, ni un «mmm» desde un panel cerrado.
+  useEffect(() => {
+    if (oido.transcribiendo && conversando.current) decirMuletilla();
+    // Solo cuando cambia `transcribiendo`: decirMuletilla usa refs y no necesita volver a correr.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [oido.transcribiendo]);
+
   /**
    * Apaga TODO lo que pueda seguir sonando o escuchando: la conversación, el micrófono, el audio de
    * Milo y la voz del navegador. Son cuatro cosas distintas y olvidar una deja a Milo hablando solo
@@ -222,6 +263,7 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
     sesion.current += 1; // invalida todo lo que estaba en vuelo
     conversando.current = false;
     oido.soltar();
+    muletillas.current.forEach((m) => m.pause());
     sonando.current?.pause();
     sonando.current = null;
     setHablando(false);
