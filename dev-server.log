@@ -348,3 +348,43 @@
  GET /api/voz?momento=recorrido&texto=Cu%e1nto+me+llega+si+cambio+quinientos+d%f3lares 200 in 2.2s (next.js: 6ms, application-code: 2.2s)
  GET /api/voz?momento=recorrido&texto=Cu%e1nto+me+llega+si+cambio+quinientos+d%f3lares 200 in 1477ms (next.js: 3ms, application-code: 1474ms)
  POST /api/escuchar 200 in 644ms (next.js: 59ms, application-code: 586ms)
+ GET / 200 in 207ms (next.js: 20ms, application-code: 187ms)
+ GET /api/historial 200 in 118ms (next.js: 3ms, application-code: 115ms)
+ GET /api/cuenta 200 in 122ms (next.js: 1.8ms, application-code: 121ms)
+ GET /api/tasas 200 in 110ms (next.js: 3ms, application-code: 107ms)
+ POST /api/plan 200 in 53ms (next.js: 4ms, application-code: 48ms)
+ GET /api/historial 200 in 52ms (next.js: 2ms, application-code: 50ms)
+ GET /api/cuenta 200 in 39ms (next.js: 2ms, application-code: 37ms)
+ GET /api/tasas 200 in 29ms (next.js: 2ms, application-code: 27ms)
+ GET / 200 in 66ms (next.js: 1.7ms, application-code: 64ms)
+ GET /api/cuenta 200 in 35ms (next.js: 2ms, application-code: 32ms)
+ GET /api/historial 200 in 42ms (next.js: 1.9ms, application-code: 40ms)
+ GET /api/tasas 200 in 32ms (next.js: 2ms, application-code: 30ms)
+ POST /api/plan 200 in 23ms (next.js: 2ms, application-code: 21ms)
+ GET /api/cuenta 200 in 30ms (next.js: 1.3ms, application-code: 29ms)
+ GET /api/historial 200 in 22ms (next.js: 2.0ms, application-code: 20ms)
+ GET /api/tasas 200 in 15ms (next.js: 2.0ms, application-code: 13ms)
+ GET /api/orquestar 200 in 50ms (next.js: 4ms, application-code: 46ms)
+ GET /api/orquestar 200 in 39ms (next.js: 2ms, application-code: 37ms)
+ POST /api/escuchar 200 in 519ms (next.js: 3ms, application-code: 516ms)
+ POST /api/escuchar 200 in 635ms (next.js: 11ms, application-code: 624ms)
+ POST /api/chat 200 in 598ms (next.js: 9ms, application-code: 589ms)
+ POST /api/chat 200 in 625ms (next.js: 2.0ms, application-code: 623ms)
+ GET /api/voz?momento=recorrido&texto=Escucho.%20%C2%BFQu%C3%A9%20operaci%C3%B3n%20quieres%20realizar%3F 200 in 2.9s (next.js: 1.8ms, application-code: 2.9s)
+ GET /api/voz?momento=recorrido&texto=S%C3%AD%2C%20escucho.%20%C2%BFQuer%C3%A9s%20cotizar%20un%20cambio%2C%20repartir%20un%20pago%20o%20revisar%20tu%20historial%3F 200 in 3.5s (next.js: 1.5ms, application-code: 3.5s)
+ POST /api/escuchar 200 in 365ms (next.js: 3ms, application-code: 362ms)
+ POST /api/chat 200 in 581ms (next.js: 2ms, application-code: 579ms)
+ GET /api/voz?momento=recorrido&texto=De%20nada.%20%C2%BFQuer%C3%A9s%20cotizar%20un%20cambio%20ahora%20o%20revisar%20el%20plan%20de%20pago%20para%20este%20mes%3F 200 in 2.4s (next.js: 8ms, application-code: 2.4s)
+ POST /api/escuchar 200 in 1147ms (next.js: 3ms, application-code: 1144ms)
+ POST /api/chat 200 in 584ms (next.js: 1.7ms, application-code: 583ms)
+ GET /api/voz?momento=recorrido&texto=S%C3%AD%2C%20escucho.%20%C2%BFQu%C3%A9%20operaci%C3%B3n%20deseas%20hacer%3A%20cambiar%20d%C3%B3lares%2C%20repartir%20un%20pago%20o%20consultar%20tu%20historial%3F 200 in 3.5s (next.js: 1.8ms, application-code: 3.5s)
+✓ Compiled in 941ms
+✓ Compiled in 254ms
+✓ Compiled in 24ms
+✓ Compiled in 50ms
+✓ Compiled in 80ms
+ POST /api/chat 200 in 1389ms (next.js: 11ms, application-code: 1378ms)
+ GET /api/voz?momento=recorrido&texto=Con+500+dolares+recibes+un+millon+trescientos+mil+pesos+colombianos. 200 in 2.6s (next.js: 1.8ms, application-code: 2.6s)
+✓ Compiled in 184ms
+✓ Compiled in 44ms
+ GET /api/voz?momento=recorrido&texto=Con+quinientos+dolares+recibes+un+millon+trescientos+setenta+y+seis+mil+pesos+colombianos. 200 in 2.8s (next.js: 17ms, application-code: 2.8s)

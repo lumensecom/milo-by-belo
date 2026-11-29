@@ -99,23 +99,30 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
 
   const hablarEnVoz = (t: string) => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    // Cortar lo que esté sonando antes de empezar otra cosa: dos audios a la vez se pisan y no se entiende nada.
     window.speechSynthesis.cancel();
+    sonando.current?.pause();
+    sonando.current = null;
     setHablando(true);
     // Primero la voz de Milo (acentos de América Latina). Si no está configurada, la del navegador.
     // La promesa se resuelve cuando Milo calló: si no, se oye a sí mismo y no para.
-    return fetch(`/api/voz?momento=recorrido&texto=${encodeURIComponent(t)}`)
-      .then(async (res) => {
-        if (res.status !== 200) throw new Error("sin voz propia");
-        const audio = new Audio(URL.createObjectURL(await res.blob()));
-        sonando.current = audio;
-        await audio.play();
-        await new Promise<void>((listo) => {
-          audio.onended = () => listo();
-          audio.onerror = () => listo();
-          audio.onpause = () => listo(); // lo interrumpieron
-        });
+    // El <audio> pide la url él mismo y empieza a sonar con los primeros bytes, sin esperar el
+    // archivo entero. Con fetch + blob habría que descargarlo completo antes de oír nada.
+    return new Promise<void>((listo, falla) => {
+      const audio = new Audio(`/api/voz?momento=recorrido&texto=${encodeURIComponent(t)}`);
+      sonando.current = audio;
+      const terminar = () => {
         sonando.current = null;
-      })
+        listo();
+      };
+      audio.onended = terminar;
+      audio.onpause = terminar; // lo interrumpieron
+      audio.onerror = () => {
+        sonando.current = null;
+        falla(new Error("sin voz propia"));
+      };
+      audio.play().catch(falla);
+    })
       .catch(
         () =>
           new Promise<void>((listo) => {
@@ -133,12 +140,20 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
     const limpio = q.trim();
     if (!limpio) return;
 
-    // Primero la respuesta por palabras clave: sale al instante y es la que queda si el modelo no contesta.
     const rapida = responder(limpio, ctx);
     const antes = mensajes.map((m) => ({ de: m.de, texto: m.texto }));
-    setMensajes((m) => [...m, { de: "yo", texto: limpio }, { de: "milo", texto: rapida.texto, cifra: rapida.cifra, accion: rapida.accion }]);
-    setUltima(rapida);
-    if (!enVoz) setModo("escribir");
+
+    // Por escrito, la respuesta por palabras clave sale al instante y la del modelo la reemplaza.
+    // Hablando NO: si se mostrara, se oirían las dos encima. Milo dice una sola cosa.
+    setMensajes((m) =>
+      enVoz
+        ? [...m, { de: "yo", texto: limpio }]
+        : [...m, { de: "yo", texto: limpio }, { de: "milo", texto: rapida.texto, cifra: rapida.cifra, accion: rapida.accion }],
+    );
+    if (!enVoz) {
+      setUltima(rapida);
+      setModo("escribir");
+    }
 
     // Y en paralelo la del modelo: cuando llega, reemplaza la de arriba. Si falla, se queda la rápida.
     let r = rapida;
@@ -155,14 +170,22 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
         const data = (await res.json()) as Respuesta;
         if (data?.texto) {
           r = data;
-          setMensajes((m) => m.map((x, i) => (i === m.length - 1 ? { de: "milo", texto: data.texto, cifra: data.cifra, accion: data.accion } : x)));
+          const suyo = { de: "milo" as const, texto: data.texto, cifra: data.cifra, accion: data.accion };
+          // Por escrito reemplaza la rápida; hablando se agrega, porque no se mostró ninguna.
+          setMensajes((m) => (enVoz ? [...m, suyo] : m.map((x, i) => (i === m.length - 1 ? suyo : x))));
           setUltima(data);
         }
       }
     } catch {
-      // Sin red: se queda la respuesta rápida, que ya está en pantalla.
+      // Sin red: se queda la respuesta rápida por escrito; hablando, se usa igual más abajo.
     }
     setPensando(false);
+
+    // Hablando y el modelo no contestó: recién aquí se muestra la rápida, para que diga algo.
+    if (enVoz && r === rapida) {
+      setMensajes((m) => [...m, { de: "milo", texto: rapida.texto, cifra: rapida.cifra, accion: rapida.accion }]);
+      setUltima(rapida);
+    }
     if (enVoz) {
       await hablarEnVoz(r.texto);
       // Milo ya calló: vuelve a escuchar, salvo que la persona haya salido o cortado.

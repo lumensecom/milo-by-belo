@@ -13,7 +13,7 @@
 import { useCallback, useRef, useState } from "react";
 
 /** Silencio que da por terminada una frase. Más corto corta a quien piensa; más largo se siente lento. */
-const SILENCIO_MS = 1200;
+const SILENCIO_MS = 900;
 /** Por debajo de esto se considera silencio. El ruido de una habitación queda abajo. */
 const UMBRAL_VOLUMEN = 0.012;
 /** Si alguien habla sin parar, se corta aquí y se manda lo que haya. */

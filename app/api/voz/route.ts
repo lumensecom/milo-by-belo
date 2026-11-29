@@ -52,6 +52,8 @@ export async function GET(peticion: Request) {
   // Sin llave o con Sol caído: 204 y la app se queda solo con el texto.
   if (!clip) return new Response(null, { status: 204 });
 
+  // El cuerpo va tal cual llega de Sol: el navegador empieza a reproducir con los primeros bytes
+  // en vez de esperar el archivo entero. En una conversación hablada eso se nota.
   return new Response(clip.audio, {
     headers: {
       "Content-Type": clip.tipo,

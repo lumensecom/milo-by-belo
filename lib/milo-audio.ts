@@ -46,7 +46,7 @@ export async function sintetizar(
   momento: Momento,
   datos: DatosVoz = {},
   opciones: OpcionesAudio = {},
-): Promise<{ audio: ArrayBuffer; tipo: string; texto: string } | null> {
+): Promise<{ audio: ReadableStream<Uint8Array>; tipo: string; texto: string } | null> {
   const llave = process.env.SOL_API_KEY;
   if (!llave) return null;
 
@@ -70,10 +70,12 @@ export async function sintetizar(
     });
 
     // Sol responde JSON cuando falla antes de mandar audio, y en ese caso no cobra.
-    if (!respuesta.ok) return null;
+    if (!respuesta.ok || !respuesta.body) return null;
 
+    // El cuerpo se devuelve sin leerlo entero: así el navegador empieza a reproducir con los primeros
+    // bytes en vez de esperar el archivo completo. Sobre una frase son uno o dos segundos menos.
     return {
-      audio: await respuesta.arrayBuffer(),
+      audio: respuesta.body,
       tipo: formato === "wav" ? "audio/wav" : "audio/mpeg",
       texto: dice,
     };

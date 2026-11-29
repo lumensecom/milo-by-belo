@@ -144,7 +144,8 @@ export async function conversar(modo: Modo, historia: Mensaje[]): Promise<{ dice
     for (let vuelta = 0; vuelta < 3; vuelta++) {
       const respuesta = await cliente.chat.completions.create({
         model: MODELO,
-        max_tokens: 700,
+        // Cada palabra de más es tiempo de espera: el modelo la genera y después hay que sintetizarla.
+        max_tokens: 300,
         temperature: 0.3,
         messages: mensajes,
         tools: HERRAMIENTAS,
