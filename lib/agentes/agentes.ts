@@ -6,6 +6,8 @@ import { getPrediccion } from "../prediccion/index.ts";
 import { insightsDe } from "../historial.ts";
 import type { Agente, ContextoAgentes, EventoMilo } from "./tipos.ts";
 
+const fechaLarga = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("es-CO", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
 const mediana = (xs: number[]) => {
   const s = [...xs].sort((a, b) => a - b);
   const m = Math.floor(s.length / 2);
@@ -34,13 +36,18 @@ export const gastos: Agente = {
   ejecutar: (c) => {
     const d = c.plan.decision;
     const necesidad = c.params.gastosCop;
+    if (necesidad <= 0) {
+      // Sin gastos no hay nada que cubrir: no se dice «tus gastos de $0 están cubiertos».
+      return [{ agente: "gastos", tipo: "todo-bien", mensaje: `No pusiste gastos para este mes, así que no hace falta pasar nada a pesos.`, cifra: cop(0) }];
+    }
     if (!d.ruta || d.usdAhora <= 0) {
       return [{ agente: "gastos", tipo: "todo-bien", mensaje: `Hoy no hace falta cambiar: tus gastos del mes de ${cop(necesidad)} ya están cubiertos.`, cifra: cop(necesidad) }];
     }
     const pesos = d.ruta.pesos ?? 0;
     const falta = necesidad - pesos;
     if (falta > necesidad * 0.005) {
-      return [{ agente: "gastos", tipo: "alerta", tema: "presupuesto", mensaje: `Lo que llega a pesos no alcanza para tus gastos del mes de ${cop(necesidad)}.`, cifra: `faltan ${cop(falta)}` }];
+      // «Después de este cambio»: la capa de cambio dice cuánto falta ANTES de cambiar; aquí es lo que queda faltando.
+      return [{ agente: "gastos", tipo: "alerta", tema: "presupuesto", mensaje: `Después de este cambio te faltan ${cop(falta)} para tus gastos del mes de ${cop(necesidad)}.`, cifra: `faltan ${cop(falta)}` }];
     }
     return [{ agente: "gastos", tipo: "explica", mensaje: `Con este cambio quedan cubiertos tus gastos del mes de ${cop(necesidad)}.`, cifra: `${cop(pesos)} a pesos` }];
   },
@@ -94,11 +101,13 @@ export const seguridad: Agente = {
       pcts.forEach((x, i) => { if (x > pcts[peor]) peor = i; });
       if (pcts[peor] > med * 2 && pcts[peor] > 2) {
         const m = cambios[peor];
-        ev.push({ agente: "seguridad", tipo: "alerta", tema: "cobro", mensaje: `El ${m.fecha} un cambio (${m.descripcion.replace("Cambio por ", "")}) costó ${pct(pcts[peor], 1)} frente a la TRM, más del doble de lo habitual${m.simulado ? ". Es un dato de ejemplo" : ""}.`, cifra: `−${cop(m.comisionCop!)}` });
+        // Es un cambio pasado que salió caro, no un fraude ni algo para mirar ya: va como explicación,
+        // no como alerta (la alerta es lo más urgente y pone a Milo asustado; ver docs/mascota/expresiones-milo.md).
+        ev.push({ agente: "seguridad", tipo: "explica", mensaje:`El ${fechaLarga(m.fecha)} un cambio (${m.descripcion.replace("Cambio por ", "")}) costó ${pct(pcts[peor], 1)} frente a la TRM, más del doble de lo habitual${m.simulado ? ". Es un dato de ejemplo" : ""}.`, cifra: `−${cop(m.comisionCop!)}` });
       }
     }
     if (c.cuenta.permisos.operar) {
-      ev.push({ agente: "seguridad", tipo: "explica", mensaje: `Operar está encendido: Milo puede preparar cambios hasta ${usd(c.params.topeUsd)} sin preguntar. Apágalo cuando no lo uses.`, cifra: usd(c.params.topeUsd) });
+      ev.push({ agente: "seguridad", tipo: "explica", mensaje: `Operar está encendido: Milo puede pedir cotizaciones; cada cambio lo apruebas tú en belo. Hasta ${usd(c.params.topeUsd)} no te avisa antes de cotizar.`, cifra: usd(c.params.topeUsd) });
     }
     return ev;
   },
@@ -111,13 +120,14 @@ export const historial: Agente = {
   estado: "simulado",
   duenio: "Felipe (con Carlos)",
   resuelve: "Cuánto te costó cada cambio frente a la TRM",
-  agenteEvento: "gastos",
+  // Sus datos son de cambios de dólares, así que viajan con la etiqueta de «cambio», no de «gastos».
+  agenteEvento: "cambio",
   ejecutar: (c) => {
     if (!c.movimientosConCosto) {
       return { eventos: [], nota: "Falta el detalle de cada cambio en el MCP: sin él no calculo lo que costaron." };
     }
     return insightsDe(c.movimientosConCosto).map<EventoMilo>((i) => ({
-      agente: "gastos",
+      agente: "cambio",
       tipo: "explica",
       mensaje: `${i.titulo}: ${i.texto} Son datos de ejemplo.`,
       cifra: i.cifra,

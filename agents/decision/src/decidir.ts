@@ -81,7 +81,10 @@ export function decidir(entrada: EntradaDecision): Decision {
       requiereAprobacion: false,
       motivos: ["sin_necesidad"],
       prediccion: null,
-      explicacion: `Ya tienes los pesos del mes (${cop(reglas.copDisponible)} de ${cop(reglas.necesidadCopMes)}). No hace falta cambiar.`,
+      explicacion:
+        reglas.necesidadCopMes <= 0
+          ? "No pusiste gastos para este mes, así que no hace falta cambiar: todo se queda en dólares."
+          : `Ya tienes los pesos del mes (${cop(reglas.copDisponible)} de ${cop(reglas.necesidadCopMes)}). No hace falta cambiar.`,
     };
   }
 
@@ -309,7 +312,7 @@ function explicar(d: Decision, e: EntradaDecision): string {
   if (d.ejecutaLaPersona) {
     partes.push("Tú haces el cambio en tu app; Milo no mueve tu plata.");
   } else if (d.requiereAprobacion && d.motivos.includes("pasa_el_tope")) {
-    partes.push(`Como pasa tu tope de ${fUsd(reglas.topeSinAprobacionUsd)} sin aprobación, necesito tu OK.`);
+    partes.push(`Como pasa tu tope de ${fUsd(reglas.topeSinAprobacionUsd)}, te pregunto antes de pedir la cotización. El cambio lo apruebas tú en belo.`);
   }
   return partes.join(" ");
 }
@@ -325,7 +328,7 @@ function mensajeAprobacion(d: Decision, e: EntradaDecision): string {
   if (d.plan.impuestosUsd > 0) {
     lineas.push(`En dólares quedan ${fUsd(d.plan.impuestosUsd)} apartados para impuestos y ${fUsd(d.plan.libresUsd)} libres.`);
   }
-  if (d.motivos.includes("pasa_el_tope")) lineas.push(`Pasa tu tope de ${fUsd(e.reglas.topeSinAprobacionUsd)} sin aprobación.`);
+  if (d.motivos.includes("pasa_el_tope")) lineas.push(`Pasa tu tope de ${fUsd(e.reglas.topeSinAprobacionUsd)}: por eso te pregunté antes de cotizar.`);
   if (d.motivos.includes("fecha_limite_manda")) lineas.push("La tasa no llegó a tu objetivo, pero hoy es tu fecha límite.");
   lineas.push("¿Apruebas?");
   return lineas.join("\n");

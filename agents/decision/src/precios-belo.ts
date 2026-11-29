@@ -22,15 +22,30 @@ export interface PrecioBelo {
 }
 
 let cache: { precios: FilaPrecio[]; cuando: number } | null = null;
+let enVuelo: Promise<void> | null = null;
 
-/** El precio de un par en la API pública de belo, o null si no responde. Guarda 5 minutos. */
+const FRESCO_MS = 5 * 60_000;
+/** Si la API de belo no responde (responde 429 si se le pide mucho), se sigue con el último precio bueno hasta una hora; `leidoEn` dice de cuándo es. */
+const VIEJO_MAX_MS = 60 * 60_000;
+
+async function leer(): Promise<void> {
+  try {
+    const r = await fetch(API, { signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return;
+    cache = { precios: (await r.json()) as FilaPrecio[], cuando: Date.now() };
+  } catch {
+    // se queda el último precio bueno, si lo hay
+  }
+}
+
+/** El precio de un par en la API pública de belo, o null si no responde y no hay uno reciente. Guarda 5 minutos y una sola lectura a la vez. */
 export async function precioBelo(par = "USDT/COLt"): Promise<PrecioBelo | null> {
   try {
-    if (!cache || Date.now() - cache.cuando > 5 * 60_000) {
-      const r = await fetch(API, { signal: AbortSignal.timeout(8000) });
-      if (!r.ok) return null;
-      cache = { precios: (await r.json()) as FilaPrecio[], cuando: Date.now() };
+    if (!cache || Date.now() - cache.cuando > FRESCO_MS) {
+      enVuelo ??= leer().finally(() => { enVuelo = null; });
+      await enVuelo;
     }
+    if (!cache || Date.now() - cache.cuando > VIEJO_MAX_MS) return null;
     const f = cache.precios.find((x) => x.pairCode === par);
     if (!f) return null;
     const compra = Number(f.bid);

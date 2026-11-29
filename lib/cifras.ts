@@ -1,58 +1,65 @@
-// El guardia de la regla 3 («todo número sale de código»), aplicado a lo que ESCRIBE el modelo.
-//
-// Pedirle al modelo en el prompt que no invente cifras no alcanza: en las pruebas, el modelo grande dijo que
-// 473 dólares «equivalen a ≈ $1.639» cuando son unos $1.627.000. Lo había calculado de cabeza y mal.
-// Aquí se revisa, con código, que cada cifra de la respuesta salga de lo que el código le dio.
-// Función pura: sin red, sin archivos; se prueba en tests/cifras.test.ts.
+// Regla 3 aplicada al chat: todo número que Milo dice tiene que venir del código o de lo que la persona escribió.
+// Si el modelo escribe una cifra que no está en sus fuentes (una multiplicación de cabeza, un interés inventado),
+// la respuesta no se muestra y Milo responde con la versión fija.
 
-/**
- * Una cifra con sus separadores de miles y decimales, en cualquiera de las formas en que se escribe:
- * «1.720.620», «1 720 620», «3.498,46», «6,4», «730». El primer grupo exige bloques de 3 dígitos para no
- * pegar dos números que solo están separados por un espacio («500 1.200»).
- */
-const CIFRA = /\d{1,3}(?:[  .,]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?/g;
+const TOKEN = /\d{1,3}(?:[   .]\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?/g;
 
-/** Los números chicos son conteos de la frase («2 frases», «20 días», «15 minutos»), no cifras de dinero. */
-const LARGO_MINIMO = 3;
-
-const soloDigitos = (s: string) => s.replace(/\D/g, "");
-
-/** Los dígitos de cada cifra que aparece en un texto, sin separadores: «3.498,46» → «349846». */
-function digitosDe(texto: string): string[] {
-  return (texto.match(CIFRA) ?? []).map(soloDigitos);
+export interface Cifra {
+  valor: number;
+  decimales: number;
 }
 
-/**
- * Las cifras de `respuesta` que NO salen de los datos del código ni de lo que la persona dijo.
- * Devuelve cada una tal como la escribió el modelo, para poder mostrarla en un aviso o en un reintento.
- *
- * Una cifra se acepta si:
- *  - es chica (menos de 3 dígitos): son conteos, no dinero;
- *  - aparece en los datos o en lo que dijo la persona, escrita con cualquier separador;
- *  - es el comienzo de una cifra conocida: redondear «1.720.620» a «1.720 mil» no inventa nada.
- */
-export function cifrasInventadas(respuesta: string, datos: string, ...dichoPorLaPersona: string[]): string[] {
-  const conocidas = digitosDe([datos, ...dichoPorLaPersona].join("\n"));
-  const inventadas: string[] = [];
-
-  for (const cruda of respuesta.match(CIFRA) ?? []) {
-    const digitos = soloDigitos(cruda);
-    if (digitos.length < LARGO_MINIMO) continue;
-    if (conocidas.some((k) => k === digitos || k.startsWith(digitos))) continue;
-    inventadas.push(cruda);
+function leer(token: string): Cifra | null {
+  let t = token.replace(/[   ]/g, "");
+  let decimales = 0;
+  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) {
+    t = t.replace(/\./g, "");
+    if (t.includes(",")) { decimales = t.split(",")[1].length; t = t.replace(",", "."); }
+  } else if (/^\d+,\d+$/.test(t)) {
+    decimales = t.split(",")[1].length; t = t.replace(",", ".");
+  } else if (/^\d+\.\d+$/.test(t)) {
+    decimales = t.split(".")[1].length;
   }
-  return inventadas;
+  const valor = Number(t);
+  return Number.isFinite(valor) ? { valor, decimales } : null;
 }
 
+/** Los números que aparecen escritos en un texto. */
+export function cifrasDe(texto: string): Cifra[] {
+  const salida: Cifra[] = [];
+  for (const m of texto.matchAll(TOKEN)) {
+    const c = leer(m[0]);
+    if (c) salida.push(c);
+  }
+  return salida;
+}
+
+/** Todos los números que hay dentro de un valor cualquiera (números sueltos y números dentro de textos). */
+export function numerosEn(valor: unknown, acc: number[] = []): number[] {
+  if (typeof valor === "number" && Number.isFinite(valor)) acc.push(valor);
+  else if (typeof valor === "string") for (const c of cifrasDe(valor)) acc.push(c.valor);
+  else if (Array.isArray(valor)) for (const v of valor) numerosEn(v, acc);
+  else if (valor && typeof valor === "object") for (const v of Object.values(valor)) numerosEn(v, acc);
+  return acc;
+}
+
+const ESCALA_CHICA = 31; // días del mes, «3 frases», «2 rutas»
+const CONSTANTES = new Set([0.5, 13, 15, 20, 100]); // umbral de deriva, reglas, minutos del link, días del promedio, porcentaje
+
 /**
- * La respuesta sin las frases que traen una cifra inventada. Es lo que queda cuando el modelo insiste después
- * de un reintento: se pierde la frase mala y se conserva el resto, que suele seguir siendo una buena respuesta
- * («¡Qué lindo detalle! … ¿Armo la ficha?»). Si no queda nada, devuelve vacío y quien llama usa el respaldo.
+ * Devuelve las cifras del texto que NO están respaldadas por las fuentes. Una cifra está respaldada si coincide
+ * con alguna fuente (con el redondeo que ella misma muestra), si es un entero chico o un año, o una constante conocida.
  */
-export function sinCifrasInventadas(respuesta: string, datos: string, ...dichoPorLaPersona: string[]): string {
-  return respuesta
-    .split(/(?<=[.!?])\s+/)
-    .filter((frase) => cifrasInventadas(frase, datos, ...dichoPorLaPersona).length === 0)
-    .join(" ")
-    .trim();
+export function cifrasSinRespaldo(texto: string, fuentes: number[]): string[] {
+  const malas: string[] = [];
+  for (const c of cifrasDe(texto)) {
+    const { valor, decimales } = c;
+    if (decimales === 0 && Number.isInteger(valor) && valor <= ESCALA_CHICA) continue;
+    if (decimales === 0 && valor >= 2020 && valor <= 2035) continue;
+    if (CONSTANTES.has(valor)) continue;
+    const unidad = 10 ** -decimales;
+    const ok = fuentes.some((f) => Math.abs(f - valor) <= unidad * 1.0001 || Math.abs(f - valor) <= Math.abs(f) * 0.0005);
+    if (!ok) malas.push(String(valor));
+  }
+  return malas;
 }

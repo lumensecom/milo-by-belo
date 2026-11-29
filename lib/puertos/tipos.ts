@@ -82,6 +82,16 @@ export interface PuertoBelo {
   estadoOperacion(id: string): Promise<{ id: string; estado: EstadoOperacion }>;
 }
 
+/** Un pedido que no se puede atender por lo que trae (id inventado, monto fuera de rango). La API responde con `status`. */
+export class ErrorEntrada extends Error {
+  readonly status: number;
+  constructor(mensaje: string, status = 400) {
+    super(mensaje);
+    this.name = "ErrorEntrada";
+    this.status = status;
+  }
+}
+
 export class NoImplementado extends Error {
   constructor(que: string) {
     super(`${que} todavía no está implementado.`);

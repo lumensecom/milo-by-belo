@@ -21,6 +21,8 @@ export interface ContextoAgentes {
   movimientosConCosto: Movimiento[] | null;
   /** Historial diario de la TRM desde 2021, para evaluar modelos. */
   historialTrm: PuntoTrm[];
+  /** Lo que se ajustó de la entrada para quedar en rango (por ejemplo, un pago de 0 pasa a US$50). */
+  ajustes?: string[];
 }
 
 export interface RespuestaAgente {

@@ -294,7 +294,7 @@ export function Recorrido() {
                 </div>
               )}
               <div className="acciones">
-                <button className="boton" onClick={() => { setOperar(true); setPaso(3); }} disabled={!hayCambio}>{hayCambio ? `Dejar que Milo prepare el cambio (hasta ${usd(params.topeUsd)} sin preguntar)` : "Hoy no hace falta cambiar"}</button>
+                <button className="boton" onClick={() => { setOperar(true); setPaso(3); }} disabled={!hayCambio}>{hayCambio ? `Dejar que Milo prepare el cambio (tú lo apruebas en Belo)` : "Hoy no hace falta cambiar"}</button>
                 <button className="boton fantasma" onClick={() => setPaso(1)}>Atrás</button>
               </div>
             </>
@@ -311,16 +311,16 @@ export function Recorrido() {
                 <div className="card"><p>{d?.explicacion ?? "Cargando…"}</p></div>
               ) : preguntaTope ? (
                 <div className="card morada">
-                  <div className="etiqueta">Regla 6 · tu tope</div>
+                  <div className="etiqueta">Tu tope</div>
                   <h3>¿Pido la cotización de {usd(d.usdAhora)}?</h3>
-                  <p>Pasa tu tope de {usd(params.topeUsd)} sin preguntar. Si dices que sí, pido la cotización; recién ahí la apruebas en Belo.</p>
+                  <p>Pasa tu tope de {usd(params.topeUsd)}, así que te pregunto antes. Si dices que sí, pido la cotización; recién ahí la apruebas en Belo.</p>
                   <div className="acciones"><button className="boton" onClick={() => setConfirmoTope(true)}>Sí, pide la cotización</button><button className="boton fantasma" onClick={() => setPaso(2)}>Cambiar el plan</button></div>
                 </div>
               ) : (
                 <>
                   {bajaSimulada && deriva.frena && fichaNueva == null && (
                     <div className="card alerta">
-                      <div className="etiqueta">Regla 5 · guardia de deriva</div>
+                      <div className="etiqueta">Guardia de precio</div>
                       <h3>Milo se detuvo</h3>
                       <p>{deriva.texto}</p>
                       <div className="acciones"><button className="boton" onClick={verFichaNueva}>Ver la ficha nueva</button></div>
@@ -348,7 +348,7 @@ export function Recorrido() {
                     ) : (
                       <div className="acciones"><button className="boton" onClick={() => setPaso(4)}>Ver el recibo explicado</button></div>
                     )}
-                    <p className="nota">Regla 1: Milo no puede aprobar. Regla 7: el link de Belo vence a los 15 minutos y Milo vuelve a cotizar. Umbral de la guardia: {UMBRAL_DERIVA_PCT} %.</p>
+                    <p className="nota">Milo no puede aprobar: la aprobación es tuya, en Belo. El link vence a los 15 minutos y Milo vuelve a cotizar. Si el precio se mueve más de {String(UMBRAL_DERIVA_PCT).replace(".", ",")} % frente a la ficha, Milo se detiene.</p>
                   </div>
                 </>
               )}

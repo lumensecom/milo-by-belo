@@ -3,11 +3,11 @@
 // La app de celular, con la navegación de la app de Belo: Inicio · Mi dinero · [botón del centro] · Tarjetas · Más.
 // En el centro, donde Belo tiene el botón de QR, está Milo (el cambio que traemos). «Más» abre la hoja de Belo.
 // Todo lo que se ve sale de las rutas de app/api; esas rutas usan los puertos (lib/puertos, lib/prediccion) y los agentes (agents/decision).
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CuentaBelo } from "@/lib/puertos/tipos";
 import type { ResultadoPlan } from "@/lib/plan";
 import type { Tasa } from "@/lib/tasas";
-import { Agentes, Alcancias, Confianza, Historial, Inicio, MiDinero, Tarjetas, type Datos, type HistorialDatos, type Superpuesta, type Tab } from "./pantallas";
+import { Agentes, Alcancias, Confianza, Historial, Inicio, MiDinero, Tarjetas, type Datos, type Hecho, type HistorialDatos, type Superpuesta, type Tab } from "./pantallas";
 import { Mas } from "./Mas";
 import { MiloBoton } from "./MiloSlot";
 import { PanelMilo } from "./PanelMilo";
@@ -19,6 +19,8 @@ const POR_DEFECTO: Params = { pagoUsd: 1500, gastosCop: 2_500_000, impuestosPct:
 export function AppCelular() {
   const [tab, setTab] = useState<Tab>("inicio");
   const [hoja, setHoja] = useState(false);
+  /** Lo que ya se aprobó: un pago se reparte una vez. Después el saldo lo refleja y el plan no se vuelve a ofrecer. */
+  const [hecho, setHecho] = useState<Hecho | null>(null);
   const [panel, setPanel] = useState(false);
   const [mas, setMas] = useState(false);
   const [sup, setSup] = useState<Superpuesta>(null);
@@ -67,8 +69,16 @@ export function AppCelular() {
 
   useEffect(() => { scroll.current?.scrollTo({ top: 0 }); }, [tab, sup]);
 
+  // Con un cambio aprobado, el saldo que se ve ya lo incluye: los dólares que salieron y los pesos que llegaron.
+  const cuentaVista = useMemo(() => {
+    if (!cuenta || !hecho) return cuenta;
+    return { ...cuenta, saldos: cuenta.saldos.map((s) => (s.moneda === "USDT" ? { ...s, monto: Math.max(0, s.monto - hecho.usd) } : s.moneda === "COLt" ? { ...s, monto: s.monto + hecho.pesos } : s)) };
+  }, [cuenta, hecho]);
+
   const datos: Datos = {
-    plan, cuenta, historial, tasas, operar, setOperar, oculto, setOculto, aviso,
+    plan, cuenta: cuentaVista, historial, tasas, operar, setOperar, oculto, setOculto, aviso,
+    hecho,
+    reiniciar: () => { setHecho(null); setHoja(false); },
     abrirHoja: () => { setMas(false); setPanel(false); setHoja(true); },
     abrirMas: () => setMas(true),
     irA: (t) => { setSup(null); setTab(t); },
@@ -108,7 +118,7 @@ export function AppCelular() {
 
             {mas && <Mas cerrar={() => setMas(false)} aviso={aviso} abrirPanel={() => setPanel(true)} irA={datos.irA} ver={setSup} />}
             {panel && <PanelMilo plan={plan} cuenta={cuenta} historial={historial} cerrar={() => setPanel(false)} abrirPlan={() => setHoja(true)} irA={datos.irA} ver={setSup} />}
-            {hoja && <SheetMilo plan={plan} params={params} setParams={(f) => setParams(f)} setOperar={setOperar} cerrar={() => setHoja(false)} />}
+            {hoja && <SheetMilo pasoInicial={hecho ? 2 : 0} alAprobar={setHecho} plan={plan} params={params} setParams={(f) => setParams(f)} setOperar={setOperar} cerrar={() => setHoja(false)} />}
             {toast && <div className="b-toast" role="status">{toast}</div>}
           </div>
         </div>

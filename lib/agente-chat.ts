@@ -5,7 +5,8 @@
 // manteniendo la firma de `responder`. Regla de estilo: respuestas cortas (una o dos frases), con una cifra y, si ayuda,
 // UN botón de acción. Nunca promete el mejor día ni rendimiento; no da asesoría financiera.
 import { cop, pct, tasa, usd } from "../agents/decision/src/formato.ts";
-import { cifrasInventadas, sinCifrasInventadas } from "./cifras.ts";
+import { cifrasSinRespaldo, numerosEn } from "./cifras.ts";
+import { revisarTexto } from "./reglas-texto.ts";
 import { aTonoNeutro } from "./milo-voz.ts";
 
 export type AccionId = "plan" | "historial" | "confianza" | "alcancias" | "dinero" | "inicio";
@@ -14,6 +15,8 @@ export interface Respuesta {
   texto: string;
   cifra?: string;
   accion?: { id: AccionId; etiqueta: string };
+  /** Solo para diagnóstico: por qué se descartó lo que dijo el modelo. No se manda a la pantalla. */
+  guarda?: string;
 }
 
 export interface ContextoChat {
@@ -66,6 +69,15 @@ export function responder(entrada: string, c: ContextoChat): Respuesta {
       ? { texto: `Tu cuenta muestra ${pct(c.rendimientoAnualPct, 2)} en USDT${c.bonoCampanaPct ? `; ${pct(c.bonoCampanaPct, 2)} es bono de campaña` : ""}. Varía y no lo prometo.`, cifra: pct(c.rendimientoAnualPct, 2), accion: { id: "dinero", etiqueta: "Ver mi dinero" } }
       : { texto: "No veo rendimientos en tu cuenta ahora.", accion: { id: "dinero", etiqueta: "Ver mi dinero" } };
   }
+  if (/real|simul|ejemplo|verdad|demo|de mentira/.test(t)) {
+    return { texto: "Es una demo: la cuenta y los movimientos son de ejemplo. El precio de Belo y la TRM sí son reales." };
+  }
+  if (/dato|contrasena|clave|privacidad|guarda|almacen/.test(t)) {
+    return { texto: "En esta demo no guardo nada tuyo, y nunca recibo tu contraseña. Belo autoriza la conexión y la apagas cuando quieras.", accion: { id: "confianza", etiqueta: "Ver mis garantías" } };
+  }
+  if (/diferen|por que (usar|necesito|deberia)|y no (la )?(app|belo)|para que sirves|que aportas|que ganas/.test(t)) {
+    return { texto: "Belo cambia tu dinero. Yo te muestro cuánto cuesta antes de operar, reparto tu pago y me detengo si el precio se mueve. Nunca apruebo yo.", accion: { id: "plan", etiqueta: "Ver el plan" } };
+  }
   if (/hola|buenas|ayuda|que puedes|que haces/.test(t)) {
     return { texto: "Puedo armar el plan de tu pago, mostrarte lo que cuesta cada cambio y cuidar tus reglas." };
   }
@@ -88,19 +100,12 @@ export interface TurnoChat {
   texto: string;
 }
 
-/**
- * Milo responde con el modelo. Si algo falla, cae en `responder` (palabras clave) y nadie se entera.
- * Solo para el servidor: usa la llave del entorno.
- */
-/** Los montos para los que Milo ya trae la cuenta hecha. Para cualquier otro, el modelo usa la herramienta. */
+/** «Por encima de la TRM» dicho del precio de Belo. */
+export const DIRECCION_TRM_MALA = /(?:por encima|superior|m[aá]s alto|sobre)[^.]{0,30}\bTRM/i;
+
+/** Los montos para los que Milo ya trae la cuenta hecha. Para cualquier otro, da la tasa por dólar y ofrece armar la ficha. */
 const MONTOS_USD = [100, 250, 500, 1000, 1500];
 
-/**
- * Lo que Milo sabe hoy, escrito para que el modelo lo lea: el precio de Belo, la TRM, una tabla de montos
- * con lo que llega y lo que cuesta, lo que encontraron los agentes. Todo lo calcula el código aquí; el modelo
- * solo lo lee. Con esto la mayoría de las preguntas se contestan en un solo viaje al modelo, sin herramientas,
- * y es la diferencia entre responder en 1 s o en 3 s.
- */
 /**
  * Los montos en dólares que la persona mencionó, para calcularles la fila antes de llamar al modelo.
  * Es lo que permite que «¿cuánto me llega si cambio 730?» se conteste con una cuenta hecha por el código
@@ -117,6 +122,12 @@ export function montosDe(entrada: string): number[] {
   return encontrados.slice(0, 3);
 }
 
+/**
+ * Lo que Milo sabe hoy, escrito para que el modelo lo lea: el precio de Belo, la TRM, una tabla de montos
+ * con lo que llega y lo que cuesta, lo que encontraron los agentes. Todo lo calcula el código aquí; el modelo
+ * solo lo lee. Con esto la mayoría de las preguntas se contestan en un solo viaje al modelo, sin herramientas,
+ * y es la diferencia entre responder en 1 s o en 3 s.
+ */
 export function datosDeHoy(c: ContextoChat, hallazgos: { mensaje: string; cifra?: string }[] = [], entrada = ""): string {
   const lineas: string[] = [];
 
@@ -151,6 +162,10 @@ export function datosDeHoy(c: ContextoChat, hallazgos: { mensaje: string; cifra?
   return lineas.join("\n");
 }
 
+/**
+ * Milo responde con el modelo. Si algo falla, cae en `responder` (palabras clave) y nadie se entera.
+ * Solo para el servidor: usa la llave del entorno.
+ */
 export async function responderConModelo(
   entrada: string,
   c: ContextoChat,
@@ -160,30 +175,40 @@ export async function responderConModelo(
   const { conversar } = await import("./milo-chat.ts");
   const respaldo = responder(entrada, c);
 
+  // Un solo viaje al modelo: lo que el código ya calculó hoy va en el prompt, no detrás de herramientas.
   const datos = datosDeHoy(c, hallazgos, entrada);
-  const turnos = [
-    ...antes.map((t) => ({ de: (t.de === "yo" ? "persona" : "milo") as "persona" | "milo", texto: t.texto })),
-    { de: "persona" as const, texto: entrada },
+  const salida = await conversar(
+    "accion",
+    [
+      ...antes.map((t) => ({ de: (t.de === "yo" ? "persona" : "milo") as "persona" | "milo", texto: t.texto })),
+      { de: "persona" as const, texto: entrada },
+    ],
+    datos,
+  );
+  if (salida.sinLlave || salida.falla || !salida.dice) return respaldo;
+
+  // Regla 3: toda cifra tiene que venir del código o de lo que la persona escribió; si el modelo calculó algo, no se muestra.
+  const fuentes = [
+    ...numerosEn(salida.fuentes),
+    ...numerosEn(datos), // la tasa, la tabla de montos y los hallazgos que el código acaba de armar
+    ...numerosEn(c),
+    ...numerosEn(entrada),
+    ...numerosEn(antes.map((t) => t.texto)),
   ];
-  // Lo que Milo ya dijo antes pasó por este mismo guardia, así que sus cifras cuentan como conocidas.
-  const conocido = [datos, ...antes.map((t) => t.texto)].join("\n");
-
-  let salida = await conversar("accion", turnos, datos);
-  if (salida.sinLlave || !salida.dice) return respaldo;
-
-  // REGLA 3, con código y no con un «por favor»: cada cifra de la respuesta tiene que salir de los datos que
-  // calculó el código. Si el modelo calculó de cabeza (y se equivocó), se le pide una vez más, con el aviso.
-  if (cifrasInventadas(salida.dice, conocido, entrada).length) {
-    const aviso = `${entrada}\n(Usa solo las cifras de LO QUE SABES HOY. No calcules ni redondees otras: si no está, no la digas.)`;
-    salida = await conversar("accion", [...turnos.slice(0, -1), { de: "persona" as const, texto: aviso }], datos);
-    if (!salida.dice) return respaldo;
+  const sinRespaldo = cifrasSinRespaldo(salida.dice, fuentes);
+  if (sinRespaldo.length > 0) {
+    // Si la persona pidió una cuenta, se le dice; si no, es el modelo quien se pasó y se responde con la versión fija.
+    if (/\d|cu[aá]nto|calcul|si (cambio|dejo|ahorro|pago)/i.test(entrada)) {
+      return { texto: "Esa cuenta no la hago de cabeza. Armo el plan con ese monto y te muestro la cifra exacta.", accion: { id: "plan", etiqueta: "Ver el plan" }, guarda: `cifras:${sinRespaldo.join(",")}` };
+    }
+    return { ...respaldo, guarda: `cifras:${sinRespaldo.join(",")}` };
   }
-
-  // Si insiste, se descarta solo la frase con la cifra mala y se conserva el resto; si no queda nada, el respaldo.
-  const limpia = sinCifrasInventadas(salida.dice, conocido, entrada);
-  if (limpia.length < 12) return respaldo;
+  // Dirección del precio: Belo paga por debajo de la TRM, siempre. Decir que está «por encima» es un error que engaña.
+  if (DIRECCION_TRM_MALA.test(salida.dice)) return { ...respaldo, guarda: "direccion-trm" };
+  // Reglas 8, 9 y 10: el chat pasa por el mismo filtro que los agentes.
+  if (!revisarTexto(salida.dice).ok) return { ...respaldo, guarda: "reglas" };
 
   // La acción la sigue eligiendo el código: el botón lleva a una pantalla real, y eso no se improvisa.
-  // Sin asteriscos ni comillas invertidas: en pantalla estorban y la voz podría leerlos.
-  return { texto: aTonoNeutro(limpia.replace(/[*`]/g, "")), cifra: respaldo.cifra, accion: respaldo.accion };
+  // Sin asteriscos ni comillas invertidas (en pantalla estorban y la voz podría leerlos) y sin voseo: Milo es neutro.
+  return { texto: aTonoNeutro(salida.dice.replace(/[*`]/g, "")), cifra: respaldo.cifra, accion: respaldo.accion };
 }
