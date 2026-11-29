@@ -8,3 +8,4 @@ next-env.d.ts
 .DS_Store
 agents/decision/node_modules
 AGENTS.md
+dev-server.log
