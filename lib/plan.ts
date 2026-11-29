@@ -76,14 +76,21 @@ export function planDesdeDatos(params: ParametrosPlan, datos: DatosDelDia) {
 
   const decision = decidir(base);
   const eventos = eventosDeDecision(decision);
-  const recibo = decision.ruta
-    ? generarRecibo(base, decision, {
+  // Un monto muy chico (p. ej. un pago de US$1) puede quedar fuera de las tarifas verificadas:
+  // sin pesos no hay recibo que armar, y eso no debe tumbar el plan entero.
+  let recibo: ReturnType<typeof generarRecibo> | null = null;
+  if (decision.ruta && decision.usdAhora > 0) {
+    try {
+      recibo = generarRecibo(base, decision, {
         rutaId: decision.ruta.rutaId,
         usd: decision.usdAhora,
         fechaHora: new Date().toISOString(),
         aprobadoPor: "tú, en la app de belo (simulado)",
-      })
-    : null;
+      });
+    } catch {
+      recibo = null;
+    }
+  }
   const eventosRecibo = recibo ? eventosDeRecibo(recibo, decision) : [];
 
   return {

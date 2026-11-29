@@ -44,6 +44,10 @@ export function responder(entrada: string, c: ContextoChat): Respuesta {
   if (/impuest|dian|apart/.test(t)) {
     return { texto: `Aparto ${usd(c.impuestosUsd)} para impuestos, en dólares. Belo no los bloquea.`, cifra: usd(c.impuestosUsd), accion: { id: "plan", etiqueta: "Ajustar el plan" } };
   }
+  // Preguntas por el futuro del precio: Milo no adivina (regla 8). Va antes del plan porque «mejor día para cambiar» también dice «cambiar».
+  if (/mejor (dia|momento|hora)|cuando (cambi|conviene|es mejor)|(va a|vaya a|ira a) (subir|bajar)|\b(sube|subira|baja|bajara)\b|manana/.test(t)) {
+    return { texto: `Nadie sabe qué día será mejor, y no voy a adivinar. Hoy Belo paga ${c.compra ? tasa(c.compra) : "lo que ves en la ficha"} por dólar.`, accion: { id: "plan", etiqueta: "Ver el plan" } };
+  }
   if (/plan|pago|llego|cambiar|convertir|repart/.test(t)) {
     return { texto: `Armé el plan de tu pago de ${usd(c.pagoUsd)}: ${usd(c.aPesosUsd)} a pesos, ${usd(c.impuestosUsd)} para impuestos y ${usd(c.libresUsd)} libres.`, cifra: `${usd(c.aPesosUsd)} a pesos`, accion: { id: "plan", etiqueta: "Ver el plan" } };
   }
