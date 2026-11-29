@@ -62,3 +62,17 @@ test("El chat no puede decir que Belo paga por encima de la TRM", () => {
   assert.equal(DIRECCION_TRM_MALA.test("Frente a la TRM de $3.498,46 el costo es 1,64 %, menos de lo que pasaría con la TRM."), false);
   assert.equal(DIRECCION_TRM_MALA.test("El dólar está 5,7 % por encima de su promedio de 20 días."), false);
 });
+
+test("El chat no puede explicar por qué Belo cobra lo que cobra", () => {
+  for (const m of ["Esa diferencia es el costo que cubre el servicio.", "Se debe a la operación y al riesgo de la plataforma.", "El margen es por el riesgo."]) {
+    assert.equal(revisarTexto(m).ok, false, m);
+  }
+  assert.equal(revisarTexto("No sé por qué Belo fija ese precio; lo que sí te muestro es cuánto es frente a la TRM.").ok, true);
+});
+
+import { REGLAS } from "../lib/reglas.ts";
+test("La pantalla de confianza no muestra nombres de código ni dice 15 minutos a secas", () => {
+  const texto = REGLAS.map((r) => `${r.texto} ${r.nota}`).join(" ");
+  assert.doesNotMatch(texto, /agents\/|requiereAprobacion|\.ts\b/);
+  assert.match(REGLAS.find((r) => r.id === 7)!.nota, /1 minuto/);
+});
