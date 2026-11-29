@@ -282,7 +282,7 @@ export function MiloEnBelo() {
             </span>
             {d?.aviso?.raro && (
               <span className={`${s.chip} ${d.aviso.sentido === "alto" ? s.chipMenta : s.chipAviso}`}>
-                {d.aviso.sentido === "alto" ? "Día bueno" : "Día raro"}: {d.aviso.desviacionPct >= 0 ? "+" : "−"}
+                {d.aviso.sentido === "alto" ? "Dólar alto" : "Día raro"}: {d.aviso.desviacionPct >= 0 ? "+" : "−"}
                 {pct(Math.abs(d.aviso.desviacionPct))}
               </span>
             )}
@@ -412,7 +412,7 @@ export function MiloEnBelo() {
           {d.aviso?.raro && (
             <div className={`${s.tarjeta} ${s.seccion}`}>
               <span className={`${s.chip} ${d.aviso.sentido === "alto" ? s.chipMenta : s.chipAviso}`}>
-                {d.aviso.sentido === "alto" ? "Día bueno" : "Día raro"} · {d.aviso.desviacionPct >= 0 ? "+" : "−"}
+                {d.aviso.sentido === "alto" ? "Dólar alto" : "Día raro"} · {d.aviso.desviacionPct >= 0 ? "+" : "−"}
                 {pct(Math.abs(d.aviso.desviacionPct))} sobre el promedio de 20 días
               </span>
               {/* Si Milo ya lo está diciendo arriba, no se repite el mismo párrafo. */}

@@ -41,10 +41,10 @@ export function analizarDia(historial: PuntoTrm[]): AvisoDia | null {
   let texto: string;
   const dif = `${pct(Math.abs(dev))} ${dev >= 0 ? "más alto" : "más bajo"} que su promedio de los últimos 20 días (${tasa(promedio)})`;
   if (sentido === "alto") {
-    // «Día raro» es el lado malo; cuando el dólar está alto, Milo lo llama «día bueno» (sticker «¡Día bueno!»).
-    texto = `Hoy es un día bueno para cambiar: el dólar está ${dif}. Pasa en ${pct(frecuencia, 0)} de los días. Si necesitas pesos, hoy rinden más, pero nadie sabe si va a seguir subiendo.`;
+    // Describe, no recomienda: la regla 8 dice que Milo nunca dice cuándo cambiar. La decisión es de la persona.
+    texto = `El dólar está ${dif}. Pasa en ${pct(frecuencia, 0)} de los días. Nadie sabe si va a seguir subiendo; cuándo cambiar lo decides tú.`;
   } else if (sentido === "bajo") {
-    texto = `Hoy es un día raro: el dólar está ${dif}. Pasa en ${pct(frecuencia, 0)} de los días. Si no necesitas los pesos ya, puedes cambiar solo lo urgente y esperar el resto. No es seguro que suba.`;
+    texto = `Hoy es un día raro: el dólar está ${dif}. Pasa en ${pct(frecuencia, 0)} de los días. No es seguro que suba ni que baje; cuándo cambiar lo decides tú.`;
   } else {
     texto = `Hoy es un día normal: el dólar está ${dif}.`;
   }

@@ -14,6 +14,8 @@ export interface Respuesta {
   texto: string;
   cifra?: string;
   accion?: { id: AccionId; etiqueta: string };
+  /** Solo para diagnóstico: por qué se descartó lo que dijo el modelo. No se manda a la pantalla. */
+  guarda?: string;
 }
 
 export interface ContextoChat {
@@ -66,6 +68,15 @@ export function responder(entrada: string, c: ContextoChat): Respuesta {
       ? { texto: `Tu cuenta muestra ${pct(c.rendimientoAnualPct, 2)} en USDT${c.bonoCampanaPct ? `; ${pct(c.bonoCampanaPct, 2)} es bono de campaña` : ""}. Varía y no lo prometo.`, cifra: pct(c.rendimientoAnualPct, 2), accion: { id: "dinero", etiqueta: "Ver mi dinero" } }
       : { texto: "No veo rendimientos en tu cuenta ahora.", accion: { id: "dinero", etiqueta: "Ver mi dinero" } };
   }
+  if (/real|simul|ejemplo|verdad|demo|de mentira/.test(t)) {
+    return { texto: "Es una demo: la cuenta y los movimientos son de ejemplo. El precio de Belo y la TRM sí son reales." };
+  }
+  if (/dato|contrasena|clave|privacidad|guarda|almacen/.test(t)) {
+    return { texto: "En esta demo no guardo nada tuyo, y nunca recibo tu contraseña. Belo autoriza la conexión y la apagas cuando quieras.", accion: { id: "confianza", etiqueta: "Ver mis garantías" } };
+  }
+  if (/diferen|por que (usar|necesito|deberia)|y no (la )?(app|belo)|para que sirves|que aportas|que ganas/.test(t)) {
+    return { texto: "Belo cambia tu dinero. Yo te muestro cuánto cuesta antes de operar, reparto tu pago y me detengo si el precio se mueve. Nunca apruebo yo.", accion: { id: "plan", etiqueta: "Ver el plan" } };
+  }
   if (/hola|buenas|ayuda|que puedes|que haces/.test(t)) {
     return { texto: "Puedo armar el plan de tu pago, mostrarte lo que cuesta cada cambio y cuidar tus reglas." };
   }
@@ -113,13 +124,18 @@ export async function responderConModelo(entrada: string, c: ContextoChat, antes
     ...numerosEn(entrada),
     ...numerosEn(antes.map((t) => t.texto)),
   ];
-  if (cifrasSinRespaldo(salida.dice, fuentes).length > 0) {
-    return { texto: "Esa cuenta no la hago de cabeza. Armo el plan con ese monto y te muestro la cifra exacta.", accion: { id: "plan", etiqueta: "Ver el plan" } };
+  const sinRespaldo = cifrasSinRespaldo(salida.dice, fuentes);
+  if (sinRespaldo.length > 0) {
+    // Si la persona pidió una cuenta, se le dice; si no, es el modelo quien se pasó y se responde con la versión fija.
+    if (/\d|cu[aá]nto|calcul|si (cambio|dejo|ahorro|pago)/i.test(entrada)) {
+      return { texto: "Esa cuenta no la hago de cabeza. Armo el plan con ese monto y te muestro la cifra exacta.", accion: { id: "plan", etiqueta: "Ver el plan" }, guarda: `cifras:${sinRespaldo.join(",")}` };
+    }
+    return { ...respaldo, guarda: `cifras:${sinRespaldo.join(",")}` };
   }
   // Dirección del precio: Belo paga por debajo de la TRM, siempre. Decir que está «por encima» es un error que engaña.
-  if (DIRECCION_TRM_MALA.test(salida.dice)) return respaldo;
+  if (DIRECCION_TRM_MALA.test(salida.dice)) return { ...respaldo, guarda: "direccion-trm" };
   // Reglas 8, 9 y 10: el chat pasa por el mismo filtro que los agentes.
-  if (!revisarTexto(salida.dice).ok) return respaldo;
+  if (!revisarTexto(salida.dice).ok) return { ...respaldo, guarda: "reglas" };
   // La acción la sigue eligiendo el código: el botón lleva a una pantalla real, y eso no se improvisa.
   return { texto: salida.dice, cifra: respaldo.cifra, accion: respaldo.accion };
 }

@@ -298,7 +298,7 @@ export function Confianza({ operar, setOperar, cuenta, ver }: Datos) {
 
 const ICO_AGENTE: Record<IdAgente, NombreIco> = { cambio: "cambio", gastos: "plan", impuestos: "impuestos", ahorro: "cerdito", seguridad: "escudo", historial: "lupa", prediccion: "tasas", belo: "belopay" };
 const TONO_ESTADO = { activo: "menta", simulado: "ambar", puerto: "morado" } as const;
-const NOMBRE_ESTADO = { activo: "Activo", simulado: "Simulado", puerto: "En manos de otro" } as const;
+const NOMBRE_ESTADO = { activo: "Activo", simulado: "Simulado", puerto: "Por conectar" } as const;
 const NOMBRE_EVENTO: Record<string, string> = { alerta: "Alerta", "dia-raro": "Día raro", oportunidad: "Oportunidad", logro: "Logro", "pide-aprobacion": "Pide aprobación", explica: "Explica", "todo-bien": "Todo bien", trabajando: "Trabajando" };
 const TONO_EVENTO: Record<string, "menta" | "ambar" | "rojo" | "morado" | "gris"> = { alerta: "rojo", "dia-raro": "ambar", oportunidad: "menta", logro: "menta", "pide-aprobacion": "morado", explica: "gris", "todo-bien": "menta", trabajando: "gris" };
 

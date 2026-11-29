@@ -6,6 +6,8 @@ import { getPrediccion } from "../prediccion/index.ts";
 import { insightsDe } from "../historial.ts";
 import type { Agente, ContextoAgentes, EventoMilo } from "./tipos.ts";
 
+const fechaLarga = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("es-CO", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
 const mediana = (xs: number[]) => {
   const s = [...xs].sort((a, b) => a - b);
   const m = Math.floor(s.length / 2);
@@ -101,7 +103,7 @@ export const seguridad: Agente = {
         const m = cambios[peor];
         // Es un cambio pasado que salió caro, no un fraude ni algo para mirar ya: va como explicación,
         // no como alerta (la alerta es lo más urgente y pone a Milo asustado; ver docs/mascota/expresiones-milo.md).
-        ev.push({ agente: "seguridad", tipo: "explica", mensaje:`El ${m.fecha} un cambio (${m.descripcion.replace("Cambio por ", "")}) costó ${pct(pcts[peor], 1)} frente a la TRM, más del doble de lo habitual${m.simulado ? ". Es un dato de ejemplo" : ""}.`, cifra: `−${cop(m.comisionCop!)}` });
+        ev.push({ agente: "seguridad", tipo: "explica", mensaje:`El ${fechaLarga(m.fecha)} un cambio (${m.descripcion.replace("Cambio por ", "")}) costó ${pct(pcts[peor], 1)} frente a la TRM, más del doble de lo habitual${m.simulado ? ". Es un dato de ejemplo" : ""}.`, cifra: `−${cop(m.comisionCop!)}` });
       }
     }
     if (c.cuenta.permisos.operar) {

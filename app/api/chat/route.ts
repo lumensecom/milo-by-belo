@@ -73,5 +73,6 @@ export async function POST(peticion: Request) {
   }
 
   const respuesta = await responderConModelo(entrada.slice(0, MAX_LARGO), limpiarContexto(contexto), limpiarAntes(antes));
-  return Response.json(respuesta);
+  const { guarda, ...visible } = respuesta;
+  return Response.json(visible, guarda ? { headers: { "x-milo-guarda": guarda } } : undefined);
 }
