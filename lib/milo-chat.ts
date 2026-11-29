@@ -111,6 +111,22 @@ async function ejecutar(nombre: string, entrada: Record<string, unknown>): Promi
   return { error: "No tengo esa herramienta." };
 }
 
+/** El prompt de Milo más lo que el código ya calculó hoy, y la conversación hasta ahora. */
+function armarMensajes(modo: Modo, historia: Mensaje[], datosDeHoy: string): Groq.Chat.ChatCompletionMessageParam[] {
+  return [
+    {
+      role: "system",
+      content:
+        (modo === "accion" ? MODO_ACCION : MODO_AYUDA) +
+        (datosDeHoy ? `\n\nLO QUE SABES HOY (ya lo calculó el código; úsalo tal cual):\n${datosDeHoy}` : ""),
+    },
+    ...historia.map((m) => ({
+      role: (m.de === "persona" ? "user" : "assistant") as "user" | "assistant",
+      content: m.texto,
+    })),
+  ];
+}
+
 /**
  * Una vuelta de conversación. Devuelve lo que Milo responde.
  * Sin llave configurada devuelve un aviso en texto: la pantalla sigue funcionando.
@@ -130,18 +146,7 @@ export async function conversar(
   }
 
   const cliente = new Groq({ apiKey: llave });
-  const mensajes: Groq.Chat.ChatCompletionMessageParam[] = [
-    {
-      role: "system",
-      content:
-        (modo === "accion" ? MODO_ACCION : MODO_AYUDA) +
-        (datosDeHoy ? `\n\nLO QUE SABES HOY (ya lo calculó el código; úsalo tal cual):\n${datosDeHoy}` : ""),
-    },
-    ...historia.map((m) => ({
-      role: (m.de === "persona" ? "user" : "assistant") as "user" | "assistant",
-      content: m.texto,
-    })),
-  ];
+  const mensajes = armarMensajes(modo, historia, datosDeHoy);
 
   try {
     // Hasta tres vueltas: el modelo pide cifras, se las damos, y responde. Más de eso es que se perdió.

@@ -12,8 +12,12 @@
 
 import { useCallback, useRef, useState } from "react";
 
-/** Silencio que da por terminada una frase. Más corto corta a quien piensa; más largo se siente lento. */
-const SILENCIO_MS = 900;
+/**
+ * Silencio que da por terminada una frase. Es la parte de la espera que depende de nosotros y no de un
+ * servicio: a 900 ms eran casi 1 s de silencio antes de que Milo hiciera nada. A 600 ms se recortan 0,3 s;
+ * más abajo empieza a cortar a quien hace una pausa para pensar entre dos ideas.
+ */
+const SILENCIO_MS = 600;
 /** Por debajo de esto se considera silencio. El ruido de una habitación queda abajo. */
 const UMBRAL_VOLUMEN = 0.012;
 /** Si alguien habla sin parar, se corta aquí y se manda lo que haya. */
