@@ -78,7 +78,7 @@ export interface PuertoBelo {
   /** Pide una cotización. NO mueve plata. */
   cotizarSwap(usd: number): Promise<CotizacionSwap>;
   /** Deja la operación «esperando aprobación» en Belo. La persona aprueba allá; Milo nunca aprueba. */
-  confirmarSwap(id: string): Promise<{ id: string; estado: EstadoOperacion }>;
+  confirmarSwap(id: string): Promise<{ id: string; estado: EstadoOperacion; aprobacionUrl?: string }>;
   estadoOperacion(id: string): Promise<{ id: string; estado: EstadoOperacion }>;
 }
 

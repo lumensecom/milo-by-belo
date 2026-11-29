@@ -9,7 +9,7 @@ import type { EventoOrquestado } from "@/lib/orquestador";
 import { POR_QUE_NO_OIGO, useEscucha } from "@/components/milo/useEscucha";
 import type { ResultadoPlan } from "@/lib/plan";
 import type { CotizacionSwap, CuentaBelo } from "@/lib/puertos/tipos";
-import { mensajeCotizacion, montoACotizar, pideCotizar, PREGUNTA_MONTO } from "@/lib/cotizacion-chat";
+import { esConfirmacion, esNegacion, mensajeConfirmada, mensajeCotizacion, mensajeFinal, montoACotizar, pideCotizar, PREGUNTA_MONTO, TEXTO_CANCELADA, TEXTO_SIN_NOTICIA, TEXTO_VENCIDA } from "@/lib/cotizacion-chat";
 import type { HistorialDatos, Superpuesta, Tab } from "./pantallas";
 import { MiloMini, MiloZona } from "./MiloSlot";
 import { Ico, type NombreIco } from "./iconos";
@@ -87,6 +87,11 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
   /** Las muletillas ya cargadas, para que suenen sin esperar a descargarse. */
   const muletillas = useRef<HTMLAudioElement[]>([]);
   const ultimaMuletilla = useRef(-1);
+  /** La cotización que Milo acaba de decir y espera un sí o un no. Cualquier otra cosa que se diga la deja sin efecto. */
+  const cotizacionPendiente = useRef<CotizacionSwap | null>(null);
+  /** Cambia al cerrar el panel: el seguimiento de una aprobación en Belo se detiene con él. */
+  const seguimiento = useRef(0);
+  useEffect(() => () => { seguimiento.current += 1; }, []);
   /** Lo que los ocho agentes encontraron al abrir el panel, ya pasado por la capa de reglas. */
   const [hallazgos, setHallazgos] = useState<EventoOrquestado[] | null>(null);
 
@@ -177,6 +182,82 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
       });
   };
 
+  /** Dice un texto fijo (sin modelo) como respuesta a lo que la persona dijo. */
+  const decirFijo = async (limpio: string, texto: string, enVoz: boolean, mia: number) => {
+    setMensajes((m) => [...m, { de: "yo", texto: limpio }, { de: "milo", texto }]);
+    setUltima({ texto });
+    if (!enVoz) setModo("escribir");
+    if (mia !== sesion.current) return;
+    if (enVoz) {
+      await hablarEnVoz(texto);
+      if (conversando.current) escuchar();
+    }
+  };
+
+  /** Un aviso que llega solo (cómo terminó la aprobación): se escribe siempre y se dice solo si Milo no está oyendo a la persona. */
+  const avisar = (texto: string) => {
+    setMensajes((m) => [...m, { de: "milo", texto }]);
+    setUltima({ texto });
+    if (conversando.current && !escuchandoYa.current) void hablarEnVoz(texto);
+  };
+
+  /** El sí a «¿la dejo lista?»: deja la operación esperando la aprobación en Belo y sigue cómo termina. Milo nunca aprueba. */
+  const confirmarPorCodigo = async (cot: CotizacionSwap, limpio: string, enVoz: boolean, mia: number) => {
+    // Una cotización dura 15 minutos; vencida no se manda a Belo.
+    if (Date.parse(cot.venceEn) <= Date.now()) return decirFijo(limpio, TEXTO_VENCIDA, enVoz, mia);
+    const demo = cot.origen !== "mcp";
+    setMensajes((m) => [...m, { de: "yo", texto: limpio }]);
+    if (!enVoz) setModo("escribir");
+    setPensando(true);
+    let r: Respuesta;
+    let idOperacion = cot.id;
+    let siguiendo = false;
+    try {
+      const res = await fetch("/api/confirmar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: cot.id }) });
+      const j = await res.json();
+      if (!res.ok) r = { texto: typeof j?.error === "string" ? j.error : "No pude dejar la operación lista. Revisa tu app de Belo." };
+      else if (j.estado === "vencida") r = { texto: TEXTO_VENCIDA };
+      else {
+        idOperacion = typeof j.id === "string" ? j.id : cot.id;
+        r = { texto: mensajeConfirmada(demo) };
+        siguiendo = true;
+      }
+    } catch {
+      r = { texto: "No pude dejar la operación lista. Revisa tu app de Belo antes de intentar de nuevo." };
+    }
+    setPensando(false);
+    if (mia !== sesion.current) return;
+    setMensajes((m) => [...m, { de: "milo", texto: r.texto }]);
+    setUltima(r);
+    if (siguiendo) void seguirOperacion(cot, idOperacion, demo);
+    if (enVoz) {
+      await hablarEnVoz(r.texto);
+      if (conversando.current) escuchar();
+    }
+  };
+
+  /** Pregunta cada pocos segundos cómo va la operación hasta que termine, o hasta que se cierre el panel o se acabe el tiempo. */
+  const seguirOperacion = async (cot: CotizacionSwap, idOperacion: string, demo: boolean) => {
+    const mio = seguimiento.current;
+    const cada = demo ? 1000 : 3000;
+    const hasta = Date.now() + (demo ? 30_000 : 6 * 60_000);
+    while (Date.now() < hasta) {
+      await new Promise((ok) => setTimeout(ok, cada));
+      if (mio !== seguimiento.current) return;
+      try {
+        const res = await fetch("/api/confirmar?id=" + encodeURIComponent(idOperacion));
+        const j = await res.json();
+        if (res.ok && (j.estado === "exitosa" || j.estado === "fallida" || j.estado === "vencida")) {
+          avisar(mensajeFinal(j.estado, cot));
+          return;
+        }
+      } catch {
+        // Sin red un momento: se vuelve a preguntar.
+      }
+    }
+    if (mio === seguimiento.current) avisar(TEXTO_SIN_NOTICIA);
+  };
+
   /** «Cotízame 200 dólares»: pide la cotización al puerto de Belo y Milo la dice con las cifras que devolvió, sin pasar por el modelo. */
   const cotizarPorCodigo = async (limpio: string, enVoz: boolean, mia: number) => {
     setMensajes((m) => [...m, { de: "yo", texto: limpio }]);
@@ -191,6 +272,7 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
         if (res.ok) {
           const dicho = mensajeCotizacion(j as CotizacionSwap, ctx.trm);
           r = { texto: dicho.texto, cifra: dicho.cifra };
+          cotizacionPendiente.current = j as CotizacionSwap;
         } else {
           r = { texto: typeof j?.error === "string" ? j.error : "No pude pedir la cotización ahora. Intenta de nuevo." };
         }
@@ -219,6 +301,12 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
     ultimaPregunta.current = { texto: limpio, cuando: ahora };
 
     const mia = sesion.current;
+    // Milo acaba de preguntar «¿la dejo lista?»: un sí la deja esperando la aprobación en Belo, un no la descarta, y cualquier otra cosa
+    // la deja sin efecto. Nunca se confirma por suposición.
+    const pendiente = cotizacionPendiente.current;
+    cotizacionPendiente.current = null;
+    if (pendiente && esConfirmacion(limpio)) return confirmarPorCodigo(pendiente, limpio, enVoz, mia);
+    if (pendiente && esNegacion(limpio)) return decirFijo(limpio, TEXTO_CANCELADA, enVoz, mia);
     // Pedir una cotización no es una conversación: se lee del puerto de Belo y se dice tal cual. No pasa por el modelo.
     if (pideCotizar(limpio)) return cotizarPorCodigo(limpio, enVoz, mia);
     const rapida = responder(limpio, ctx);
@@ -316,6 +404,7 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
    */
   const callarTodo = () => {
     sesion.current += 1; // invalida todo lo que estaba en vuelo
+    cotizacionPendiente.current = null;
     conversando.current = false;
     oido.soltar();
     muletillas.current.forEach((m) => m.pause());

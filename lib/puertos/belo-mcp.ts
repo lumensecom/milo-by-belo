@@ -1,7 +1,7 @@
 // PuertoBelo con el MCP REAL de Belo. ← AQUÍ ENCHUFA SANTIAGO D.
 //
-// Estado: leerCuenta y listarMovimientos LEEN el MCP real (solo consulta). cotizarSwap, confirmarSwap y estadoOperacion siguen NoImplementado
-// hasta que la persona autorice una cotización con montos chicos. Autenticación: login con Belo en el navegador (belo-oauth.ts, rutas /api/belo/*), o BELO_MCP_TOKEN (bearer) puesto a mano.
+// Estado: leerCuenta, listarMovimientos y cotizarSwap LEEN el MCP real. confirmarSwap deja la operación «esperando aprobación» en Belo
+// y estadoOperacion la sigue; solo funcionan si la persona concedió convertir (swaps:execute), y la aprobación la da ella en su app. Autenticación: login con Belo en el navegador (belo-oauth.ts, rutas /api/belo/*), o BELO_MCP_TOKEN (bearer) puesto a mano.
 //
 // Qué hay que saber (docs/belo/referencia_belo-mcp.md):
 //  - URL del MCP: https://b2b.belo.app/mcp, por HTTP con OAuth. El cliente se registra solo: no hay client ID ni secreto.
@@ -24,7 +24,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { crearProveedor, estaConectado, NoConectado, puedeOperar, scopesConcedidos, URL_MCP } from "./belo-oauth.ts";
 import { UnauthorizedError } from "@modelcontextprotocol/sdk/client/auth.js";
-import { ErrorEntrada, NoImplementado, type Alcancia, type CotizacionSwap, type CuentaBelo, type MovimientoBelo, type PuertoBelo, type Saldo } from "./tipos.ts";
+import { ErrorEntrada, type Alcancia, type CotizacionSwap, type CuentaBelo, type EstadoOperacion, type MovimientoBelo, type PuertoBelo, type Saldo } from "./tipos.ts";
 
 export const URL_MCP_BELO = URL_MCP;
 
@@ -138,6 +138,10 @@ export function mapearMovimiento(t: Fila): MovimientoBelo {
   return m;
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+/** Los estados de una operación en Belo, en los de Milo. «pending» es que la persona ya aprobó y Belo la está liquidando. */
+const ESTADOS: Record<string, EstadoOperacion> = { awaiting_approval: "esperando-aprobacion", pending: "esperando-aprobacion", success: "exitosa", failed: "fallida" };
+
 export function crearBeloMcp(lector: LectorMcp = lectorReal()): PuertoBelo {
   return {
     modo: "mcp",
@@ -176,11 +180,40 @@ export function crearBeloMcp(lector: LectorMcp = lectorReal()): PuertoBelo {
       if (Math.abs(dolares * tasa - recibe) > Math.max(2, recibe * 0.01)) throw new ErrorEntrada("La cotización de Belo no cuadra. Intenta de nuevo.", 502);
       return { id: String(q.id), par: "USDT/COLt", tipo: "SELL", usd: dolares, recibeCop: recibe, tasa, comisionCop: null, venceEn: String(q.expiresAt), origen: "mcp" };
     },
-    async confirmarSwap(_id: string) {
-      throw new NoImplementado("Confirmar por el MCP de Belo (belo_confirm_swap): lo aprueba la persona en Belo, no Milo, y");
+    async confirmarSwap(id: string) {
+      // Esto es lo único que puede mover plata de verdad, y aun así no mueve nada solo: Belo deja la operación «esperando
+      // aprobación» y la persona la aprueba en su app. Un id que no es de una cotización de Belo ni se envía. Nunca se reintenta
+      // a ciegas: si falla, se lee el estado antes de volver a pedir (lo dice la referencia de Belo).
+      if (!UUID.test(id)) throw new ErrorEntrada("Esa cotización no existe. Pide una nueva.", 400);
+      let r: Fila;
+      try {
+        r = (await lector.llamar("belo_confirm_swap", { transactionId: id })) as Fila;
+      } catch (e) {
+        if (e instanceof NoConectado) throw e;
+        const motivo = e instanceof Error ? e.message : "";
+        if (/expir/i.test(motivo)) return { id, estado: "vencida" as const };
+        if (/permission|scope|forbidden|unauthori[sz]ed|swaps:execute/i.test(motivo)) {
+          throw new ErrorEntrada("Tu conexión con Belo es solo de consulta. Vuelve a conectarla y autoriza los cambios.", 403);
+        }
+        throw new ErrorEntrada("Belo no pudo dejar la operación lista. Revisa tu app antes de intentar de nuevo.", 502);
+      }
+      const url = Object.entries(r ?? {}).find(([k, v]) => /url|link/i.test(k) && typeof v === "string" && v.startsWith("https://"))?.[1] as string | undefined;
+      return { id: String(r?.id ?? id), estado: "esperando-aprobacion" as const, ...(url ? { aprobacionUrl: url } : {}) };
     },
-    async estadoOperacion(_id: string) {
-      throw new NoImplementado("Consultar una operación por el MCP de Belo (belo_get_transaction) con estados reales");
+    async estadoOperacion(id: string) {
+      if (!UUID.test(id)) throw new ErrorEntrada("Esa operación no existe.", 404);
+      let r: Fila;
+      try {
+        r = (await lector.llamar("belo_get_transaction", { transactionId: id })) as Fila;
+      } catch (e) {
+        if (e instanceof NoConectado) throw e;
+        throw new ErrorEntrada("No pude leer cómo va la operación. Míralo en tu app de Belo.", 502);
+      }
+      const t: Fila = r?.data && !r.status ? r.data : r;
+      const estado = ESTADOS[String(t?.status)];
+      if (!estado) throw new ErrorEntrada("Belo respondió algo que no entiendo. Míralo en tu app.", 502);
+      // Una aprobación que expiró no es una operación que falló: es una que nunca corrió.
+      return { id, estado: estado === "fallida" && t.approval?.status === "expired" ? ("vencida" as const) : estado };
     },
   };
 }

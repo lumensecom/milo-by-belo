@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mensajeCotizacion, montoACotizar, pideCotizar } from "../lib/cotizacion-chat.ts";
+import { esConfirmacion, esNegacion, mensajeCotizacion, mensajeConfirmada, mensajeFinal, montoACotizar, pideCotizar, PREGUNTA_CONFIRMAR, TEXTO_CANCELADA, TEXTO_SIN_NOTICIA, TEXTO_VENCIDA } from "../lib/cotizacion-chat.ts";
 import { revisarTexto } from "../lib/reglas-texto.ts";
 import type { CotizacionSwap } from "../lib/puertos/tipos.ts";
 
@@ -73,4 +73,46 @@ test("mensajeCotizacion: sin TRM no inventa el costo", () => {
 test("mensajeCotizacion: si el precio quedó por encima de la TRM no dice que cuesta", () => {
   const m = mensajeCotizacion(cot({ recibeCop: 710_000, tasa: 3550 }), 3498.46);
   assert.doesNotMatch(m.texto, /cuesta/);
+});
+
+test("la cotización termina preguntando si se deja lista para aprobar, y no antes de decir que nada se mueve", () => {
+  const t = mensajeCotizacion(cot(), 3498.46).texto;
+  assert.ok(t.endsWith(PREGUNTA_CONFIRMAR));
+  assert.ok(t.indexOf("nada se mueve") < t.indexOf(PREGUNTA_CONFIRMAR));
+});
+
+test("esConfirmacion: un sí corto y claro; lo que trae otra cosa no cuenta", () => {
+  for (const si of ["sí", "Si", "dale", "claro", "hazlo", "confírmala", "déjala lista", "sí, por favor", "listo", "de una"]) assert.equal(esConfirmacion(si), true, si);
+  for (const no of ["no", "sí pero cámbiale el monto", "cuánto es la TRM hoy", "quiero cotizar 300 dólares", "", "hola"]) assert.equal(esConfirmacion(no), false, no);
+});
+
+test("esNegacion: un no corto; un sí no es un no", () => {
+  for (const no of ["no", "No, gracias", "mejor no", "cancela", "olvídalo"]) assert.equal(esNegacion(no), true, no);
+  for (const si of ["sí", "dale", "no sé cuánto es la TRM"]) assert.equal(esNegacion(si), false, si);
+});
+
+test("mensajeConfirmada: en real manda a la app de Belo; en demo dice que no se mueve dinero", () => {
+  assert.match(mensajeConfirmada(false), /app de Belo/);
+  assert.match(mensajeConfirmada(true), /demostración/);
+  assert.match(mensajeConfirmada(true), /no se mueve dinero/);
+});
+
+test("mensajeFinal: cada final dice la verdad y solo usa la cifra de la cotización", () => {
+  const c = cot({ origen: "mcp" });
+  assert.match(mensajeFinal("exitosa", c), /US\$200/);
+  assert.match(mensajeFinal("exitosa", c), /monto final/);
+  assert.doesNotMatch(mensajeFinal("exitosa", c), /\$688/);
+  assert.match(mensajeFinal("exitosa", cot({ origen: "precio-publico" })), /demostración/);
+  assert.match(mensajeFinal("fallida", c), /no se movió nada/);
+  assert.match(mensajeFinal("vencida", c), /venció/);
+  assert.match(mensajeFinal("vencida", c), /no se movió nada/);
+});
+
+test("todo lo que Milo dice en la confirmación pasa las reglas de texto y no nombra herramientas", () => {
+  const c = cot({ origen: "mcp" });
+  const textos = [PREGUNTA_CONFIRMAR, TEXTO_CANCELADA, TEXTO_SIN_NOTICIA, TEXTO_VENCIDA, mensajeConfirmada(true), mensajeConfirmada(false), mensajeFinal("exitosa", c), mensajeFinal("fallida", c), mensajeFinal("vencida", c)];
+  for (const t of textos) {
+    assert.equal(revisarTexto(t).ok, true, t);
+    assert.doesNotMatch(t, /belo_|swap|MCP|error/i, t);
+  }
 });
