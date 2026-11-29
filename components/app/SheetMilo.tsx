@@ -98,8 +98,10 @@ export function SheetMilo({ plan, params, setParams, setOperar, cerrar, pasoInic
       if (enviada.estado === "vencida") throw new Error("La cotización venció. Pide una nueva.");
       // La operación se sigue con el id que devuelve Belo (puede ser distinto al de la cotización).
       const idOperacion: string = enviada.id ?? cot.id;
-      for (let i = 0; i < 90; i++) {
-        await new Promise((ok) => setTimeout(ok, 800));
+      // En la cuenta real, la persona aprueba a mano en la app de Belo (con su código): se espera hasta unos 15 minutos.
+      const real = cot.origen === "mcp";
+      for (let i = 0; i < (real ? 450 : 90); i++) {
+        await new Promise((ok) => setTimeout(ok, real ? 2000 : 800));
         const s = await (await fetch(`/api/confirmar?id=${encodeURIComponent(idOperacion)}`)).json();
         if (s.estado === "exitosa") { setFase("aprobado"); alAprobar?.({ usd: d?.usdAhora ?? 0, pesos, impuestosUsd: d?.plan.impuestosUsd ?? 0, hora: new Date().toISOString() }); return; }
         if (s.estado === "fallida" || s.estado === "vencida") throw new Error("Belo no aprobó la operación.");
@@ -230,22 +232,22 @@ export function SheetMilo({ plan, params, setParams, setOperar, cerrar, pasoInic
                     <div className="cel-linea"><span>Tasa</span><b>{tasa(tasaMostrada)}</b></div>
                     <div className="cel-linea"><span>Frente a la TRM ({tasa(trm)})</span><b style={{ color: "var(--c-rojo)" }}>−{cop(costo)} ({pct((costo / (d.usdAhora * trm)) * 100, 2)})</b></div>
                     <div className="cel-linea"><span>Sale de</span><b>tu saldo en dólares</b></div>
-                    {fase === "aprobado" ? <div className="cel-linea"><span>Estado</span><b>Aprobada</b></div> : <div className="cel-linea"><span>El link vence en</span><span className={`cel-cuenta ${link.segundos < 180 ? "poco" : ""}`}>{mm}:{ss}</span></div>}
+                    {fase === "aprobado" ? <div className="cel-linea"><span>Estado</span><b>Aprobada</b></div> : <div className="cel-linea"><span>{cot.origen === "mcp" ? "La cotización vence en" : "El link vence en"}</span><span className={`cel-cuenta ${link.segundos < 180 ? "poco" : ""}`}>{mm}:{ss}</span></div>}
                   </div>
                   {errAprob && <p style={{ color: "var(--c-rojo)", fontWeight: 600 }}>{errAprob}</p>}
-                  {!link.vigente ? (
+                  {!link.vigente && fase === "esperando" ? (
                     <button className="cel-btn" onClick={nuevaCot}>Pedir otra cotización</button>
                   ) : fase === "esperando" ? (
                     <div className="cel-btns">
-                      <button className="cel-btn" onClick={aprobar} disabled={frenado}>Aprobar en Belo {cot.origen === "mcp" ? "" : "(simulado)"}</button>
+                      <button className="cel-btn" onClick={aprobar} disabled={frenado}>{cot.origen === "mcp" ? "Pedir aprobación en Belo" : "Aprobar en Belo (simulado)"}</button>
                       <button className="cel-btn fantasma" onClick={() => setBaja(true)} disabled={baja}>Demo: simular que el precio baja 1 %</button>
                     </div>
                   ) : fase === "aprobando" ? (
-                    <div className="cel-fila" style={{ justifyContent: "flex-start", gap: 12 }}><span className="cel-gira" />Esperando tu aprobación en Belo…</div>
+                    <div className="cel-fila" style={{ justifyContent: "flex-start", gap: 12 }}><span className="cel-gira" />{cot.origen === "mcp" ? "Abre la app de Belo y aprueba el cambio con tu código." : "Esperando tu aprobación en Belo…"}</div>
                   ) : (
                     <button className="cel-btn" onClick={() => ver(2)}>Ver el recibo explicado</button>
                   )}
-                  <p className="cel-nota">Milo no aprueba: eso es tuyo, en Belo. La ficha vence a los 15 minutos.</p>
+                  <p className="cel-nota">Milo no aprueba: eso es tuyo, en Belo. {cot.origen === "mcp" ? "La cotización dura poco: si vence, pido otra." : "La ficha vence a los 15 minutos."}</p>
                 </section>
               </>
             )}

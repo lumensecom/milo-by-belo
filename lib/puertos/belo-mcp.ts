@@ -24,7 +24,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { crearProveedor, estaConectado, NoConectado, puedeOperar, scopesConcedidos, URL_MCP } from "./belo-oauth.ts";
 import { UnauthorizedError } from "@modelcontextprotocol/sdk/client/auth.js";
-import { ErrorEntrada, NoImplementado, type Alcancia, type CotizacionSwap, type CuentaBelo, type MovimientoBelo, type PuertoBelo, type Saldo } from "./tipos.ts";
+import { ErrorEntrada, type EstadoOperacion, type Alcancia, type CotizacionSwap, type CuentaBelo, type MovimientoBelo, type PuertoBelo, type Saldo } from "./tipos.ts";
 
 export const URL_MCP_BELO = URL_MCP;
 
@@ -119,6 +119,20 @@ export function mapearCuenta(balances: { data?: Fila[] }, vaults: { data?: Fila[
 
 const TIPOS: Record<string, MovimientoBelo["tipo"]> = { swap: "swap", deposit: "deposito", transfer: "transferencia" };
 
+/** El estado de belo (`status`) en los de la app. awaiting_approval y pending siguen esperando; success y failed son finales. */
+export function estadoDe(status: unknown): EstadoOperacion {
+  const s = String(status ?? "").toLowerCase();
+  if (s === "success") return "exitosa";
+  if (s.includes("expir")) return "vencida";
+  if (s === "failed" || s.includes("reject") || s.includes("cancel") || s.includes("declin")) return "fallida";
+  return "esperando-aprobacion";
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+function idValido(id: string) {
+  if (!UUID.test(id)) throw new ErrorEntrada("Esa operación no existe.", 404);
+}
+
 export function mapearMovimiento(t: Fila): MovimientoBelo {
   const tipo = TIPOS[t.type] ?? "otro";
   const m: MovimientoBelo = { fecha: String(t.createdAt ?? "").slice(0, 10), tipo, descripcion: String(t.type ?? "movimiento"), simulado: false };
@@ -185,11 +199,35 @@ export function crearBeloMcp(lector: LectorMcp = lectorReal()): PuertoBelo {
       if (Math.abs(dolares * tasa - recibe) > Math.max(2, recibe * 0.01)) throw new ErrorEntrada("La cotización de Belo no cuadra. Intenta de nuevo.", 502);
       return { id: String(q.id), par: "USDT/COLt", tipo: "SELL", usd: dolares, recibeCop: recibe, tasa, comisionCop: null, venceEn: String(q.expiresAt), origen: "mcp" };
     },
-    async confirmarSwap(_id: string) {
-      throw new NoImplementado("Confirmar por el MCP de Belo (belo_confirm_swap): lo aprueba la persona en Belo, no Milo, y");
+    /**
+     * belo_confirm_swap NO ejecuta nada: deja la operación «esperando aprobación» y Belo le manda una notificación a la persona,
+     * que la aprueba (o rechaza) en su app con el código del correo. Milo no tiene cómo aprobar. Después se sigue con estadoOperacion.
+     * Solo se llama cuando la persona toca el botón de pedir la aprobación.
+     */
+    async confirmarSwap(id: string) {
+      idValido(id);
+      try {
+        const r = (await lector.llamar("belo_confirm_swap", { transactionId: id })) as Fila;
+        return { id: String(r.id ?? id), estado: estadoDe(r.status) };
+      } catch (e) {
+        if (e instanceof NoConectado) throw e;
+        const motivo = e instanceof Error ? e.message : "";
+        if (/expir/i.test(motivo)) return { id, estado: "vencida" as EstadoOperacion };
+        if (/permission|permiso|scope|forbidden/i.test(motivo)) throw new ErrorEntrada("Milo no tiene permiso para pedir cambios. Reconecta tu cuenta y activa «Operar».", 403);
+        throw new ErrorEntrada("Belo no pudo recibir el pedido. Intenta de nuevo.", 502);
+      }
     },
-    async estadoOperacion(_id: string) {
-      throw new NoImplementado("Consultar una operación por el MCP de Belo (belo_get_transaction) con estados reales");
+    /** En qué va la operación: awaiting_approval y pending esperan; success y failed son finales. */
+    async estadoOperacion(id: string) {
+      idValido(id);
+      try {
+        const r = (await lector.llamar("belo_get_transaction", { transactionId: id })) as Fila;
+        return { id: String(r.id ?? id), estado: estadoDe(r.status) };
+      } catch (e) {
+        if (e instanceof NoConectado) throw e;
+        if (e instanceof Error && /not.?found|no existe/i.test(e.message)) throw new ErrorEntrada("No encuentro esa operación.", 404);
+        throw new ErrorEntrada("Belo no me dio el estado en este momento. Intenta de nuevo.", 502);
+      }
     },
   };
 }

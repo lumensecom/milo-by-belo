@@ -80,9 +80,21 @@ export function AppCelular() {
 
   useEffect(() => { scroll.current?.scrollTo({ top: 0 }); }, [tab, sup]);
 
+  const alAprobar = (h: Hecho) => {
+    setHecho(h);
+    // Cuenta real: el cambio ya se hizo en belo; se vuelven a leer el saldo y los cambios (con el cambio nuevo y su costo).
+    if (cuenta?.modo === "mcp") {
+      setTimeout(() => {
+        fetch("/api/cuenta").then((r) => (r.ok ? r.json() : null)).then((c) => c && setCuenta(c)).catch(() => undefined);
+        fetch("/api/historial").then((r) => (r.ok ? r.json() : null)).then((h2) => h2 && setHistorial(h2)).catch(() => undefined);
+      }, 2000);
+    }
+  };
+
   // Con un cambio aprobado, el saldo que se ve ya lo incluye: los dólares que salieron y los pesos que llegaron.
   const cuentaVista = useMemo(() => {
-    if (!cuenta || !hecho) return cuenta;
+    // Con la cuenta real el saldo ya lo trae belo (se vuelve a leer al aprobar): no se le resta nada a mano.
+    if (!cuenta || !hecho || cuenta.modo === "mcp") return cuenta;
     return { ...cuenta, saldos: cuenta.saldos.map((s) => (s.moneda === "USDT" ? { ...s, monto: Math.max(0, s.monto - hecho.usd) } : s.moneda === "COLt" ? { ...s, monto: s.monto + hecho.pesos } : s)) };
   }, [cuenta, hecho]);
 
@@ -136,7 +148,7 @@ export function AppCelular() {
 
             {mas && <Mas cerrar={() => setMas(false)} aviso={aviso} abrirPanel={() => setPanel(true)} irA={datos.irA} ver={setSup} />}
             {panel && <PanelMilo plan={plan} cuenta={cuenta} historial={historial} cerrar={() => setPanel(false)} abrirPlan={() => setHoja(true)} irA={datos.irA} ver={setSup} />}
-            {hoja && <SheetMilo saldoUsd={cuentaVista?.saldos.find((x) => x.moneda === "USDT")?.monto ?? null} pasoInicial={hecho ? 2 : 0} alAprobar={setHecho} plan={plan} params={params} setParams={(f) => setParams(f)} setOperar={setOperar} cerrar={() => setHoja(false)} />}
+            {hoja && <SheetMilo saldoUsd={cuentaVista?.saldos.find((x) => x.moneda === "USDT")?.monto ?? null} pasoInicial={hecho ? 2 : 0} alAprobar={alAprobar} plan={plan} params={params} setParams={(f) => setParams(f)} setOperar={setOperar} cerrar={() => setHoja(false)} />}
             {toast && <div className="b-toast" role="status">{toast}</div>}
           </div>
         </div>

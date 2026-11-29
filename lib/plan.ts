@@ -85,7 +85,8 @@ export function planDesdeDatos(params: ParametrosPlan, datos: DatosDelDia) {
         rutaId: decision.ruta.rutaId,
         usd: decision.usdAhora,
         fechaHora: new Date().toISOString(),
-        aprobadoPor: "tú, en la app de belo (simulado)",
+        // Con la cuenta real (BELO_MODO=mcp) la aprueba la persona de verdad en la app de belo; si no, es de demostración.
+        aprobadoPor: process.env.BELO_MODO === "mcp" ? "tú, en la app de belo" : "tú, en la app de belo (simulado)",
       });
     } catch {
       recibo = null;
