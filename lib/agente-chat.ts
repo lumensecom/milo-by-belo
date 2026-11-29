@@ -184,5 +184,6 @@ export async function responderConModelo(
   if (limpia.length < 12) return respaldo;
 
   // La acción la sigue eligiendo el código: el botón lleva a una pantalla real, y eso no se improvisa.
-  return { texto: aTonoNeutro(limpia), cifra: respaldo.cifra, accion: respaldo.accion };
+  // Sin asteriscos ni comillas invertidas: en pantalla estorban y la voz podría leerlos.
+  return { texto: aTonoNeutro(limpia.replace(/[*`]/g, "")), cifra: respaldo.cifra, accion: respaldo.accion };
 }
