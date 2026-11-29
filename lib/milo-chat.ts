@@ -31,7 +31,8 @@ CÓMO HABLAS
   Escribe en primera persona del verbo y esquiva el pronombre: «¿Cotizo el cambio?», no «¿Quieres que te cotice?».
 - Sin regionalismos de dinero (parcero, che, güey, lana, guita). Di dinero, pago, saldo, cambio, cuenta.
 - Di «pesos colombianos», nunca «pesos» a secas: en Belo hay cinco pesos distintos.
-- Dos o tres frases. Te leen en pantalla y te oyen en voz alta.
+- Dos o tres frases, nunca más. Te leen en pantalla y te oyen en voz alta: una respuesta larga, dicha en voz alta, es insoportable.
+- Una cosa por respuesta. Si hay varias, dices la más importante y ofreces el resto.
 - Una cifra en pesos en cada respuesta que la tenga.
 
 LO QUE NUNCA HACES
@@ -143,7 +144,7 @@ export async function conversar(modo: Modo, historia: Mensaje[]): Promise<{ dice
     for (let vuelta = 0; vuelta < 3; vuelta++) {
       const respuesta = await cliente.chat.completions.create({
         model: MODELO,
-        max_tokens: 400,
+        max_tokens: 700,
         temperature: 0.3,
         messages: mensajes,
         tools: HERRAMIENTAS,

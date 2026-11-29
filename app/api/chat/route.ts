@@ -49,8 +49,21 @@ function limpiarAntes(v: unknown): TurnoChat[] {
   return turnos;
 }
 
+/** Lo que los agentes encontraron, recortado a lo que el modelo necesita leer. */
+function limpiarHallazgos(v: unknown): { mensaje: string; cifra?: string }[] {
+  if (!Array.isArray(v)) return [];
+  const limpios: { mensaje: string; cifra?: string }[] = [];
+  for (const h of v.slice(0, 12)) {
+    if (typeof h !== "object" || h === null) continue;
+    const { mensaje, cifra } = h as Record<string, unknown>;
+    if (typeof mensaje !== "string" || !mensaje.trim()) continue;
+    limpios.push({ mensaje: mensaje.slice(0, 400), cifra: typeof cifra === "string" ? cifra.slice(0, 80) : undefined });
+  }
+  return limpios;
+}
+
 /**
- * POST /api/chat  { entrada, contexto, antes? }
+ * POST /api/chat  { entrada, contexto, antes?, hallazgos? }
  *
  * Milo responde con el modelo. Si el modelo no está o falla, cae en la versión por palabras clave
  * y responde igual. Las cifras salen del código, nunca del modelo. No mueve dinero ni aprueba nada.
@@ -63,11 +76,16 @@ export async function POST(peticion: Request) {
     return Response.json({ texto: "No entendí la pregunta." }, { status: 400 });
   }
 
-  const { entrada, contexto, antes } = (cuerpo ?? {}) as Record<string, unknown>;
+  const { entrada, contexto, antes, hallazgos } = (cuerpo ?? {}) as Record<string, unknown>;
   if (typeof entrada !== "string" || !entrada.trim()) {
     return Response.json({ texto: "No entendí la pregunta." }, { status: 400 });
   }
 
-  const respuesta = await responderConModelo(entrada.slice(0, MAX_LARGO), limpiarContexto(contexto), limpiarAntes(antes));
+  const respuesta = await responderConModelo(
+    entrada.slice(0, MAX_LARGO),
+    limpiarContexto(contexto),
+    limpiarAntes(antes),
+    limpiarHallazgos(hallazgos),
+  );
   return Response.json(respuesta);
 }

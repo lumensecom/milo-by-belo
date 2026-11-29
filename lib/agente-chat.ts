@@ -90,11 +90,28 @@ export interface TurnoChat {
  * Milo responde con el modelo. Si algo falla, cae en `responder` (palabras clave) y nadie se entera.
  * Solo para el servidor: usa la llave del entorno.
  */
-export async function responderConModelo(entrada: string, c: ContextoChat, antes: TurnoChat[] = []): Promise<Respuesta> {
+export async function responderConModelo(
+  entrada: string,
+  c: ContextoChat,
+  antes: TurnoChat[] = [],
+  hallazgos: { mensaje: string; cifra?: string }[] = [],
+): Promise<Respuesta> {
   const { conversar } = await import("./milo-chat.ts");
   const respaldo = responder(entrada, c);
 
+  // Lo que los ocho agentes ya encontraron entra como lo primero que Milo «sabe»: así no repregunta
+  // lo que ya vio ni se contradice con su propia alerta.
+  const sabido = hallazgos.length
+    ? [
+        {
+          de: "milo" as const,
+          texto: `Esto ya revisé con mis agentes:\n${hallazgos.map((h) => `- ${h.mensaje}${h.cifra ? ` (${h.cifra})` : ""}`).join("\n")}`,
+        },
+      ]
+    : [];
+
   const salida = await conversar("accion", [
+    ...sabido,
     ...antes.map((t) => ({ de: (t.de === "yo" ? "persona" : "milo") as "persona" | "milo", texto: t.texto })),
     { de: "persona" as const, texto: entrada },
   ]);

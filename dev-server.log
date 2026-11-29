@@ -1,0 +1,244 @@
+
+> milo-by-belo@0.1.0 dev
+> next dev
+
+⚠ Port 3000 is in use by process 26864, using available port 3001 instead.
+▲ Next.js 16.4.6 (Turbopack)
+- Local:         http://localhost:3001
+- Network:       http://192.168.5.178:3001
+- Environments: .env.local
+✓ Ready in 1100ms
+✓ Running next.config.mjs took 97ms
+
+○ Compiling /recorrido ...
+ GET /recorrido 200 in 548ms (next.js: 345ms, application-code: 203ms)
+ GET /app 200 in 70ms (next.js: 12ms, application-code: 57ms)
+ GET /recorrido 200 in 155ms (next.js: 23ms, application-code: 132ms)
+ POST /api/plan 200 in 1169ms (next.js: 93ms, application-code: 1076ms)
+ GET /app 200 in 48ms (next.js: 4ms, application-code: 43ms)
+ POST /api/plan 200 in 26ms (next.js: 3ms, application-code: 23ms)
+ POST /api/plan 200 in 20ms (next.js: 1.8ms, application-code: 18ms)
+ GET /app 200 in 65ms (next.js: 2ms, application-code: 63ms)
+ POST /api/plan 200 in 19ms (next.js: 2ms, application-code: 17ms)
+ POST /api/plan 200 in 18ms (next.js: 1.6ms, application-code: 17ms)
+ GET /app 200 in 47ms (next.js: 2ms, application-code: 45ms)
+ GET / 200 in 62ms (next.js: 11ms, application-code: 51ms)
+ POST /api/plan 200 in 22ms (next.js: 1.9ms, application-code: 20ms)
+ GET /api/historial 200 in 83ms (next.js: 22ms, application-code: 60ms)
+ GET /api/cuenta 200 in 58ms (next.js: 24ms, application-code: 33ms)
+ GET /api/historial 200 in 17ms (next.js: 1.1ms, application-code: 16ms)
+ GET /api/cuenta 200 in 7ms (next.js: 1.2ms, application-code: 6ms)
+ GET /api/tasas 200 in 536ms (next.js: 16ms, application-code: 520ms)
+ GET /api/tasas 200 in 11ms (next.js: 2ms, application-code: 9ms)
+ GET / 200 in 76ms (next.js: 2ms, application-code: 73ms)
+ GET /api/cuenta 200 in 14ms (next.js: 3ms, application-code: 11ms)
+ GET /api/tasas 200 in 28ms (next.js: 3ms, application-code: 25ms)
+ GET /api/historial 200 in 18ms (next.js: 1.7ms, application-code: 16ms)
+ POST /api/plan 200 in 45ms (next.js: 2ms, application-code: 43ms)
+ GET /api/cuenta 200 in 37ms (next.js: 2ms, application-code: 35ms)
+ GET /api/tasas 200 in 30ms (next.js: 3ms, application-code: 26ms)
+ GET /api/historial 200 in 26ms (next.js: 3ms, application-code: 24ms)
+✓ Compiled in 396ms
+✓ Compiled in 28ms
+ GET / 200 in 101ms (next.js: 8ms, application-code: 93ms)
+ GET / 200 in 108ms (next.js: 8ms, application-code: 99ms)
+ GET /api/cuenta 200 in 41ms (next.js: 2ms, application-code: 39ms)
+ GET /api/historial 200 in 46ms (next.js: 1.1ms, application-code: 45ms)
+ GET /api/tasas 200 in 36ms (next.js: 1.0ms, application-code: 35ms)
+ GET /api/cuenta 200 in 42ms (next.js: 2ms, application-code: 40ms)
+ GET /api/historial 200 in 33ms (next.js: 2ms, application-code: 31ms)
+ GET /api/tasas 200 in 24ms (next.js: 1.1ms, application-code: 23ms)
+ POST /api/plan 200 in 472ms (next.js: 1.8ms, application-code: 470ms)
+ GET / 200 in 67ms (next.js: 1.6ms, application-code: 65ms)
+ GET /api/cuenta 200 in 17ms (next.js: 2ms, application-code: 15ms)
+ GET /api/historial 200 in 39ms (next.js: 2ms, application-code: 37ms)
+ GET /api/tasas 200 in 31ms (next.js: 1.7ms, application-code: 30ms)
+ GET /api/cuenta 200 in 13ms (next.js: 1.3ms, application-code: 12ms)
+ GET /api/historial 200 in 21ms (next.js: 1.6ms, application-code: 20ms)
+ GET /api/tasas 200 in 14ms (next.js: 2ms, application-code: 11ms)
+ POST /api/plan 200 in 433ms (next.js: 2ms, application-code: 431ms)
+ POST /api/chat 200 in 1231ms (next.js: 43ms, application-code: 1188ms)
+✓ Compiled in 227ms
+✓ Compiled in 18ms
+ GET / 200 in 62ms (next.js: 5ms, application-code: 56ms)
+ GET / 200 in 34ms (next.js: 1.4ms, application-code: 33ms)
+ GET /api/historial 200 in 75ms (next.js: 1.4ms, application-code: 74ms)
+ GET /api/cuenta 200 in 51ms (next.js: 1.8ms, application-code: 49ms)
+ GET /api/tasas 200 in 44ms (next.js: 1.8ms, application-code: 42ms)
+ GET /api/historial 200 in 35ms (next.js: 1.1ms, application-code: 34ms)
+ GET /api/cuenta 200 in 31ms (next.js: 1.4ms, application-code: 29ms)
+ GET /api/tasas 200 in 8ms (next.js: 1.0ms, application-code: 8ms)
+ POST /api/plan 200 in 490ms (next.js: 3ms, application-code: 488ms)
+ GET / 200 in 54ms (next.js: 1.2ms, application-code: 52ms)
+ GET /api/cuenta 200 in 20ms (next.js: 1.1ms, application-code: 19ms)
+ GET /api/historial 200 in 25ms (next.js: 1.4ms, application-code: 24ms)
+ GET /api/tasas 200 in 21ms (next.js: 0.8ms, application-code: 20ms)
+ GET /api/cuenta 200 in 17ms (next.js: 1.6ms, application-code: 16ms)
+ GET /api/historial 200 in 12ms (next.js: 0.7ms, application-code: 11ms)
+ GET /api/tasas 200 in 6ms (next.js: 0.9ms, application-code: 5ms)
+ POST /api/plan 200 in 363ms (next.js: 1.1ms, application-code: 362ms)
+✓ Compiled in 50ms
+✓ Compiled in 25ms
+ GET / 200 in 50ms (next.js: 4ms, application-code: 46ms)
+ GET / 200 in 201ms (next.js: 14ms, application-code: 187ms)
+ GET /api/historial 200 in 114ms (next.js: 11ms, application-code: 103ms)
+ GET /api/tasas 200 in 62ms (next.js: 2ms, application-code: 60ms)
+ GET /api/cuenta 200 in 35ms (next.js: 1.7ms, application-code: 34ms)
+ POST /api/plan 200 in 26ms (next.js: 1.5ms, application-code: 25ms)
+ GET /api/historial 200 in 44ms (next.js: 1.5ms, application-code: 43ms)
+ GET /api/tasas 200 in 33ms (next.js: 1.6ms, application-code: 31ms)
+ GET /api/cuenta 200 in 19ms (next.js: 2ms, application-code: 17ms)
+ POST /api/chat 200 in 1295ms (next.js: 11ms, application-code: 1283ms)
+ POST /api/chat 200 in 1358ms (next.js: 1.4ms, application-code: 1356ms)
+ GET /api/voz?momento=recorrido&texto=%C2%A1Hola!%20%C2%BFCotizo%20el%20cambio%20o%20reparto%20un%20pago%3F%20Por%20ejemplo%2C%201500%E2%80%AFUSD%20equivalen%20a%E2%80%AF6%E2%80%AF200%E2%80%AF000%E2%80%AFpesos%20colombianos%20con%20la%20tasa%20actual.%20%C2%BFArmo%20la%20ficha%3F 200 in 6.1s (next.js: 37ms, application-code: 6.1s)
+ GET /api/voz?momento=recorrido&texto=S%C3%AD%2C%20escucho.%20%C2%BFQu%C3%A9%20operaci%C3%B3n%20deseas%20realizar%2C%20cambiar%20d%C3%B3lares%20o%20repartir%20un%20pago%3F%20Por%20ejemplo%2C%201500%E2%80%AFUSD%20ser%C3%ADan%E2%80%AF6%E2%80%AF200%E2%80%AF000%E2%80%AFpesos%20colombianos.%20%C2%BFArmo%20la%20ficha%3F 200 in 6.1s (next.js: 13ms, application-code: 6.1s)
+ GET / 200 in 100ms (next.js: 3ms, application-code: 97ms)
+ GET /api/historial 200 in 38ms (next.js: 1.6ms, application-code: 36ms)
+ GET /api/cuenta 200 in 29ms (next.js: 2ms, application-code: 27ms)
+ GET /api/tasas 200 in 39ms (next.js: 1.7ms, application-code: 37ms)
+ POST /api/plan 200 in 34ms (next.js: 1.8ms, application-code: 32ms)
+ GET /api/historial 200 in 36ms (next.js: 1.6ms, application-code: 34ms)
+ GET /api/cuenta 200 in 29ms (next.js: 3ms, application-code: 26ms)
+ GET /api/tasas 200 in 34ms (next.js: 2ms, application-code: 32ms)
+✓ Compiled in 194ms
+✓ Compiled in 27ms
+✓ Compiled in 27ms
+✓ Compiled in 25ms
+✓ Compiled in 27ms
+[browser] Uncaught ReferenceError: empezarAHablar is not defined
+    at PanelMilo (components/app/PanelMilo.tsx:198:49)
+    at Set.forEach (<anonymous>)
+    at AppCelular (components/app/AppCelular.tsx:110:23)
+    at Page (app\page.tsx:5:10)
+  196 |           <MiloZona estado="hablando" quien="Milo" dice="Hola. ¿Cómo quieres que te ayude?" />
+  197 |           <div className="p-modos">
+> 198 |             <button className="p-modo" onClick={empezarAHablar}><span className="p-i"><Ico n="microfono" tam={34} /></span><span><b>Hablar</b><small>Te saludo y te escucho</small></span><Icono n="flecha" tam={18} /></button>
+      |                                                 ^
+  199 |             <button className="p-modo" onClick={() => setModo("escribir")}><span className="p-i"><Ico n="chat" tam={34} /></span><span><b>Escribir</b><small>Pregúntame lo que quieras</small></span><Icono n="flecha" tam={18} /></b...
+  200 |             <button className="p-modo" onClick={() => setModo("opciones")}><span className="p-i"><Ico n="cuadricula" tam={34} /></span><span><b>Opciones</b><small>Elige una acción</small></span><Icono n="flecha" tam={18} /></button>
+  201 |           </div>
+✓ Compiled in 26ms
+⚠ Fast Refresh had to perform a full reload due to a runtime error.
+⚠ Fast Refresh had to perform a full reload due to a runtime error.
+ GET /api/cuenta 200 in 159ms (next.js: 1.8ms, application-code: 157ms)
+ GET /api/historial 200 in 142ms (next.js: 2ms, application-code: 139ms)
+⚠ Fast Refresh had to perform a full reload due to a runtime error.
+ GET /api/tasas 200 in 139ms (next.js: 1.8ms, application-code: 137ms)
+ POST /api/plan 200 in 53ms (next.js: 1.7ms, application-code: 52ms)
+ GET /api/historial 200 in 29ms (next.js: 1.8ms, application-code: 27ms)
+ POST /api/plan 200 in 97ms (next.js: 1.2ms, application-code: 96ms)
+ GET / 200 in 310ms (next.js: 10ms, application-code: 300ms)
+ GET /api/cuenta 200 in 47ms (next.js: 1.4ms, application-code: 46ms)
+ GET /api/tasas 200 in 34ms (next.js: 1.6ms, application-code: 32ms)
+ GET /api/historial 200 in 23ms (next.js: 3ms, application-code: 20ms)
+ GET / 200 in 248ms (next.js: 3ms, application-code: 244ms)
+ POST /api/plan 200 in 147ms (next.js: 1.4ms, application-code: 145ms)
+ GET /api/cuenta 200 in 64ms (next.js: 2.0ms, application-code: 62ms)
+ GET /api/tasas 200 in 53ms (next.js: 3ms, application-code: 51ms)
+ GET /api/historial 200 in 49ms (next.js: 1.3ms, application-code: 48ms)
+ GET / 200 in 220ms (next.js: 15ms, application-code: 206ms)
+ POST /api/plan 200 in 41ms (next.js: 1.8ms, application-code: 39ms)
+ GET /api/cuenta 200 in 25ms (next.js: 1.2ms, application-code: 24ms)
+ GET /api/historial 200 in 34ms (next.js: 1.5ms, application-code: 32ms)
+ GET /api/tasas 200 in 20ms (next.js: 1.6ms, application-code: 19ms)
+ GET /api/historial 200 in 51ms (next.js: 1.6ms, application-code: 49ms)
+ POST /api/plan 200 in 41ms (next.js: 1.3ms, application-code: 39ms)
+ GET /api/cuenta 200 in 28ms (next.js: 1.4ms, application-code: 27ms)
+ GET /api/tasas 200 in 15ms (next.js: 1.8ms, application-code: 13ms)
+ GET /api/historial 200 in 32ms (next.js: 1.7ms, application-code: 30ms)
+ GET /api/cuenta 200 in 22ms (next.js: 2ms, application-code: 20ms)
+ GET /api/tasas 200 in 16ms (next.js: 1.5ms, application-code: 14ms)
+ GET /api/historial 200 in 33ms (next.js: 3ms, application-code: 30ms)
+ GET /api/cuenta 200 in 22ms (next.js: 2ms, application-code: 20ms)
+ GET /api/tasas 200 in 16ms (next.js: 1.4ms, application-code: 14ms)
+ GET /api/historial 200 in 30ms (next.js: 1.5ms, application-code: 29ms)
+ GET /api/cuenta 200 in 38ms (next.js: 1.4ms, application-code: 37ms)
+ GET /api/tasas 200 in 31ms (next.js: 1.6ms, application-code: 30ms)
+ POST /api/plan 200 in 22ms (next.js: 1.6ms, application-code: 20ms)
+ GET /api/historial 200 in 24ms (next.js: 1.3ms, application-code: 23ms)
+ GET /api/cuenta 200 in 16ms (next.js: 1.5ms, application-code: 14ms)
+ GET /api/tasas 200 in 9ms (next.js: 1.0ms, application-code: 8ms)
+✓ Compiled in 46ms
+✓ Compiled in 20ms
+✓ Compiled in 20ms
+✓ Compiled in 30ms
+✓ Compiled in 36ms
+✓ Compiled in 21ms
+ GET / 200 in 161ms (next.js: 31ms, application-code: 130ms)
+ GET /api/voz?momento=recorrido&texto=Hola%2C%20soy%20Milo.%20Dime%20qu%C3%A9%20necesitas. 200 in 2.6s (next.js: 8ms, application-code: 2.6s)
+ GET / 200 in 53ms (next.js: 1.3ms, application-code: 52ms)
+ GET /api/tasas 200 in 16ms (next.js: 1.7ms, application-code: 15ms)
+ GET /api/cuenta 200 in 7ms (next.js: 1.7ms, application-code: 5ms)
+ GET /api/historial 200 in 52ms (next.js: 1.4ms, application-code: 50ms)
+ GET /api/tasas 200 in 14ms (next.js: 0.9ms, application-code: 13ms)
+ GET /api/cuenta 200 in 8ms (next.js: 1.0ms, application-code: 7ms)
+ GET /api/historial 200 in 28ms (next.js: 1.1ms, application-code: 27ms)
+ POST /api/plan 200 in 532ms (next.js: 1.6ms, application-code: 531ms)
+ GET / 200 in 63ms (next.js: 1.8ms, application-code: 61ms)
+ GET /api/historial 200 in 38ms (next.js: 1.6ms, application-code: 36ms)
+ GET /api/cuenta 200 in 46ms (next.js: 1.6ms, application-code: 44ms)
+ GET /api/tasas 200 in 41ms (next.js: 2ms, application-code: 38ms)
+ POST /api/plan 200 in 27ms (next.js: 1.7ms, application-code: 26ms)
+ GET /api/historial 200 in 69ms (next.js: 2ms, application-code: 66ms)
+ GET /api/cuenta 200 in 57ms (next.js: 5ms, application-code: 52ms)
+ GET /api/tasas 200 in 23ms (next.js: 1.8ms, application-code: 21ms)
+ GET /api/voz?momento=recorrido&texto=Hola%2C%20soy%20Milo.%20Dime%20qu%C3%A9%20necesitas. 200 in 1626ms (next.js: 1.6ms, application-code: 1624ms)
+✓ Compiled in 255ms
+✓ Compiled in 58ms
+✓ Compiled in 28ms
+✓ Compiled in 31ms
+✓ Compiled in 27ms
+✓ Compiled in 26ms
+✓ Compiled in 31ms
+✓ Compiled in 24ms
+✓ Compiled in 182ms
+✓ Compiled in 25ms
+✓ Compiled in 26ms
+✓ Compiled in 26ms
+✓ Compiled in 93ms
+ GET / 200 in 77ms (next.js: 7ms, application-code: 70ms)
+ GET /api/voz?momento=recorrido&texto=Te%20escucho. 200 in 1245ms (next.js: 7ms, application-code: 1238ms)
+ GET / 200 in 121ms (next.js: 8ms, application-code: 113ms)
+ GET /api/cuenta 200 in 17ms (next.js: 2ms, application-code: 14ms)
+ GET /api/historial 200 in 56ms (next.js: 1.4ms, application-code: 55ms)
+ GET /api/tasas 200 in 33ms (next.js: 2ms, application-code: 31ms)
+ GET /api/cuenta 200 in 35ms (next.js: 3ms, application-code: 32ms)
+ GET /api/historial 200 in 33ms (next.js: 1.6ms, application-code: 31ms)
+ GET /api/tasas 200 in 13ms (next.js: 1.8ms, application-code: 11ms)
+ POST /api/plan 200 in 303ms (next.js: 1.7ms, application-code: 301ms)
+ GET /api/voz?momento=recorrido&texto=Te%20escucho. 200 in 1197ms (next.js: 1.4ms, application-code: 1196ms)
+ POST /api/chat 200 in 2.1s (next.js: 6ms, application-code: 2.1s)
+ GET /api/orquestar 200 in 103ms (next.js: 46ms, application-code: 56ms)
+✓ Compiled in 268ms
+✓ Compiled in 50ms
+✓ Compiled in 51ms
+ GET /api/orquestar 200 in 95ms (next.js: 7ms, application-code: 88ms)
+ GET /api/orquestar 200 in 43ms (next.js: 1.6ms, application-code: 41ms)
+✓ Compiled in 49ms
+✓ Compiled in 46ms
+⚠ Fast Refresh had to perform a full reload due to a runtime error.
+⚠ Fast Refresh had to perform a full reload due to a runtime error.
+ GET /api/historial 200 in 201ms (next.js: 10ms, application-code: 191ms)
+ GET /api/tasas 200 in 150ms (next.js: 3ms, application-code: 147ms)
+ GET /api/cuenta 200 in 188ms (next.js: 3ms, application-code: 185ms)
+ POST /api/plan 200 in 140ms (next.js: 4ms, application-code: 136ms)
+ GET /api/historial 200 in 112ms (next.js: 2ms, application-code: 110ms)
+ GET /api/tasas 200 in 64ms (next.js: 4ms, application-code: 60ms)
+ GET /api/cuenta 200 in 199ms (next.js: 3ms, application-code: 195ms)
+ GET / 200 in 559ms (next.js: 7ms, application-code: 552ms)
+ GET /api/cuenta 200 in 61ms (next.js: 1.6ms, application-code: 59ms)
+ GET /api/historial 200 in 39ms (next.js: 9ms, application-code: 30ms)
+ GET /api/tasas 200 in 23ms (next.js: 1.6ms, application-code: 21ms)
+ GET /api/cuenta 200 in 37ms (next.js: 1.9ms, application-code: 35ms)
+ GET /api/historial 200 in 50ms (next.js: 1.8ms, application-code: 48ms)
+ GET /api/tasas 200 in 39ms (next.js: 1.7ms, application-code: 38ms)
+ POST /api/plan 200 in 24ms (next.js: 2ms, application-code: 22ms)
+✓ Compiled in 48ms
+✓ Compiled in 39ms
+✓ Compiled in 419ms
+✓ Compiled in 38ms
+ POST /api/chat 200 in 1543ms (next.js: 12ms, application-code: 1531ms)
+✓ Compiled in 37ms
+✓ Compiled in 21ms
+ POST /api/chat 200 in 1289ms (next.js: 8ms, application-code: 1282ms)
+ GET / 200 in 79ms (next.js: 7ms, application-code: 72ms)

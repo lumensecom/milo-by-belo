@@ -311,6 +311,8 @@ button.b-moneda { cursor: pointer; }
 .p-mic { position: relative; width: 120px; height: 120px; border-radius: 50%; border: 0; background: #f1ecff; display: grid; place-items: center; cursor: pointer; transition: transform 0.15s; }
 .p-mic:active { transform: scale(0.95); } .p-mic[disabled] { opacity: 0.5; cursor: default; }
 .p-mic.on { background: #e4d9ff; }
+/* Mientras Milo habla, el botón pasa a ser «interrumpir»: se ve vivo y se nota que se puede tocar. */
+.p-mic.cortable { background: #ece5ff; box-shadow: 0 0 0 3px rgba(88, 24, 215, 0.18); }
 .p-ondas { position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgba(88, 24, 215, 0.5); opacity: 0; }
 .p-mic.on .p-ondas { animation: p-onda 1.4s ease-out infinite; }
 @keyframes p-onda { 0% { transform: scale(0.9); opacity: 0.8; } 100% { transform: scale(1.5); opacity: 0; } }
