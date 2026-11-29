@@ -45,7 +45,7 @@ export function responder(entrada: string, c: ContextoChat): Respuesta {
     return { texto: `Aparto ${usd(c.impuestosUsd)} para impuestos, en dólares. Belo no los bloquea.`, cifra: usd(c.impuestosUsd), accion: { id: "plan", etiqueta: "Ajustar el plan" } };
   }
   // Preguntas por el futuro del precio: Milo no adivina (regla 8). Va antes del plan porque «mejor día para cambiar» también dice «cambiar».
-  if (/mejor (dia|momento|hora)|cuando (cambi|conviene|es mejor)|(va a|vaya a|ira a) (subir|bajar)|\b(sube|subira|baja|bajara)\b|manana/.test(t)) {
+  if (/(mejor|peor) (dia|momento|hora)|(dia|momento|hora) (es|sera|seria) (mejor|bueno|peor)|cuando (me |nos )?(cambi|conviene|es mejor)|(me )?conviene (cambiar|esperar|vender)|espero o|cambio (ya|hoy|ahora) o|(va a|vaya a|ira a) (subir|bajar)|\b(sube|subira|baja|bajara)\b|manana/.test(t)) {
     return { texto: `Nadie sabe qué día será mejor, y no voy a adivinar. Hoy Belo paga ${c.compra ? tasa(c.compra) : "lo que ves en la ficha"} por dólar.`, accion: { id: "plan", etiqueta: "Ver el plan" } };
   }
   // «Cotizar» es pedir la ficha de un cambio: se hace desde el plan, donde la persona ve el monto y la aprueba en Belo.
