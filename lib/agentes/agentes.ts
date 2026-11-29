@@ -1,6 +1,7 @@
 // Los agentes de Milo. Cada uno es una función del contexto a eventos: sin llaves, sin estado y con cifras que salen de código.
 // Requerimientos y criterios de aceptación: docs/agentes/requerimientos.md. La voz fina (tono, variantes) se afina en lib/milo-voz.ts.
 import { cop, pct, tasa, usd } from "../../agents/decision/src/formato.ts";
+import { mensajePrediccion } from "../mensaje-prediccion.ts";
 import { evaluarModelo } from "../prediccion/evaluar.ts";
 import { getPrediccion } from "../prediccion/index.ts";
 import { insightsDe } from "../historial.ts";
@@ -136,23 +137,8 @@ export const historial: Agente = {
 };
 
 /** Predicción: una señal más, nunca una promesa. Solo habla si el modelo pasa la prueba hacia adelante. */
-/**
- * Lo que dice el agente de predicción, con su prueba a la vista. La señal SIEMPRE aparece, pero Milo nunca la hace pasar
- * por más de lo que es: si el modelo no le gana a «repetir la dirección que más se repite», lo dice con las dos cifras y
- * aclara que no la usa para decidir. Así se ve el modelo y se ve su honestidad, y no se promete nada (reglas 8 y 9).
- */
-export function mensajePrediccion(direccion: "sube" | "baja" | "estable", dias: number, aciertoPct: number, referenciaPct: number, usable: boolean): string {
-  const acierto = pct(aciertoPct, 0);
-  if (usable) {
-    if (direccion === "estable") return `El modelo no ve una dirección clara en ${dias} días, con ${acierto} de acierto en su prueba. No es seguro.`;
-    const sentido = direccion === "sube" ? "al alza" : "a la baja";
-    return `El modelo ve una tendencia ${sentido} en ${dias} días, con ${acierto} de acierto en su prueba. No es seguro.`;
-  }
-  const prueba = `acierta ${acierto} frente a ${pct(referenciaPct, 0)} de repetir la dirección más común: no la uso para decidir. No es seguro.`;
-  if (direccion === "estable") return `Mi modelo de tendencia no ve una dirección clara en ${dias} días y ${prueba}`;
-  const sentido = direccion === "sube" ? "al alza" : "a la baja";
-  return `Mi modelo de tendencia ve la tasa ${sentido} en ${dias} días, pero ${prueba}`;
-}
+// El mensaje vive en un módulo puro para que el panel también lo use; se sigue exportando de aquí.
+export { mensajePrediccion };
 
 export const prediccion: Agente = {
   id: "prediccion",

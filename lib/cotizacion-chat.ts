@@ -14,7 +14,7 @@ export const TEXTO_CANCELADA = "Listo, no hice nada.";
 export const TEXTO_VENCIDA = "Esa cotización ya venció. Pídeme una nueva.";
 export const TEXTO_SIN_NOTICIA = "No supe si la aprobaste. Míralo en tu app de Belo.";
 
-const sinTildes = (t: string) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+export const sinTildes = (t: string) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
 /** ¿La persona está pidiendo una cotización? Hace falta la palabra: «¿cuánto me llega con 730?» lo contesta la tabla de precios. */
 export function pideCotizar(entrada: string): boolean {

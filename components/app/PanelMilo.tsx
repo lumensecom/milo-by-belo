@@ -9,6 +9,9 @@ import type { EventoOrquestado } from "@/lib/orquestador";
 import { POR_QUE_NO_OIGO, useEscucha } from "@/components/milo/useEscucha";
 import type { ResultadoPlan } from "@/lib/plan";
 import type { CotizacionSwap, CuentaBelo } from "@/lib/puertos/tipos";
+import { armarVisualPrediccion, armarVisualTrm, visualPedido, type Punto, type Visual } from "@/lib/visual-chat";
+import { mensajePrediccion } from "@/lib/mensaje-prediccion";
+import { VisualMilo } from "./VisualMilo";
 import { esConfirmacion, esNegacion, mensajeConfirmada, mensajeCotizacion, mensajeFinal, montoACotizar, pideCotizar, PREGUNTA_MONTO, TEXTO_CANCELADA, TEXTO_SIN_NOTICIA, TEXTO_VENCIDA } from "@/lib/cotizacion-chat";
 import type { HistorialDatos, Superpuesta, Tab } from "./pantallas";
 import { MiloMini, MiloZona } from "./MiloSlot";
@@ -25,7 +28,9 @@ type Modo = "hablar" | "escribir" | "opciones" | "hallazgos";
  * gastan créditos de voz. Duran ~1 s a propósito: más largos se pisarían con la respuesta.
  */
 const MULETILLAS = ["/milo/voz/dejame-ver.mp3", "/milo/voz/mmm.mp3", "/milo/voz/veamos.mp3"];
-type Mensaje = { de: "yo" | "milo"; texto: string; cifra?: string; accion?: Respuesta["accion"] };
+/** Lo que Milo dice y, si la pregunta lo pide, lo que muestra: una tarjeta de cotización o una gráfica. */
+type RespuestaVisual = Respuesta & { visual?: Visual };
+type Mensaje = { de: "yo" | "milo"; texto: string; cifra?: string; accion?: Respuesta["accion"]; visual?: Visual };
 
 interface Props {
   plan: ResultadoPlan | null;
@@ -59,7 +64,7 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
   const [hablando, setHablando] = useState(false);
   /** Pensando la respuesta: el hueco entre que la persona calla y Milo contesta. */
   const [pensando, setPensando] = useState(false);
-  const [ultima, setUltima] = useState<Respuesta | null>(null);
+  const [ultima, setUltima] = useState<RespuestaVisual | null>(null);
   const fin = useRef<HTMLDivElement>(null);
   // El oído: graba y transcribe con Whisper. Funciona en cualquier navegador, no solo Chrome y Edge.
   const oido = useEscucha();
@@ -182,6 +187,51 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
       });
   };
 
+  const puntosTrm = useRef<Punto[] | null>(null);
+
+  /** Los datos de la gráfica que pidió la pregunta. Reales (la TRM y la prueba del modelo); si algo tarda más de 4 s o falla, no hay gráfica y Milo igual contesta. */
+  const cargarVisual = (tipo: "trm" | "prediccion"): Promise<Visual | null> => {
+    const traer = async (): Promise<Visual | null> => {
+      try {
+        if (!puntosTrm.current) {
+          const r = await fetch("/api/trm");
+          if (!r.ok) return null;
+          puntosTrm.current = ((await r.json()).puntos ?? []) as Punto[];
+        }
+        const puntos = puntosTrm.current;
+        if (puntos.length < 2) return null;
+        if (tipo === "trm") return armarVisualTrm(puntos);
+        const p = await fetch("/api/prediccion");
+        if (!p.ok) return null;
+        const j = await p.json();
+        return j?.prediccion && j?.evaluacion ? armarVisualPrediccion(puntos, j.prediccion, j.evaluacion) : null;
+      } catch {
+        return null;
+      }
+    };
+    return Promise.race([traer(), new Promise<null>((ok) => setTimeout(() => ok(null), 4000))]);
+  };
+
+  /** «¿Qué va a pasar con el dólar?»: el modelo de predicción, con su gráfica y su prueba. Dicho por el código, con las cifras de la prueba. */
+  const predecirPorCodigo = async (limpio: string, enVoz: boolean, mia: number) => {
+    setMensajes((m) => [...m, { de: "yo", texto: limpio }]);
+    if (!enVoz) setModo("escribir");
+    setPensando(true);
+    const visual = await cargarVisual("prediccion");
+    setPensando(false);
+    if (mia !== sesion.current) return;
+    const r: RespuestaVisual =
+      visual?.tipo === "prediccion"
+        ? { texto: mensajePrediccion(visual.direccion, visual.dias, visual.aciertoPct, visual.referenciaPct, visual.usable), visual }
+        : { texto: "Ahora no pude leer el modelo. Intenta de nuevo en un momento." };
+    setMensajes((m) => [...m, { de: "milo", texto: r.texto, visual: r.visual }]);
+    setUltima(r);
+    if (enVoz) {
+      await hablarEnVoz(r.texto);
+      if (conversando.current) escuchar();
+    }
+  };
+
   /** Dice un texto fijo (sin modelo) como respuesta a lo que la persona dijo. */
   const decirFijo = async (limpio: string, texto: string, enVoz: boolean, mia: number) => {
     setMensajes((m) => [...m, { de: "yo", texto: limpio }, { de: "milo", texto }]);
@@ -263,7 +313,7 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
     setMensajes((m) => [...m, { de: "yo", texto: limpio }]);
     if (!enVoz) setModo("escribir");
     const monto = montoACotizar(limpio);
-    let r: Respuesta = { texto: PREGUNTA_MONTO };
+    let r: RespuestaVisual = { texto: PREGUNTA_MONTO };
     if (monto !== null) {
       setPensando(true);
       try {
@@ -271,7 +321,7 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
         const j = await res.json();
         if (res.ok) {
           const dicho = mensajeCotizacion(j as CotizacionSwap, ctx.trm);
-          r = { texto: dicho.texto, cifra: dicho.cifra };
+          r = { texto: dicho.texto, cifra: dicho.cifra, visual: { tipo: "cotizacion", cot: j as CotizacionSwap, trm: ctx.trm } };
           cotizacionPendiente.current = j as CotizacionSwap;
         } else {
           r = { texto: typeof j?.error === "string" ? j.error : "No pude pedir la cotización ahora. Intenta de nuevo." };
@@ -283,7 +333,7 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
     }
     // La persona se fue mientras se pedía: la respuesta llega a un panel cerrado y no se dice.
     if (mia !== sesion.current) return;
-    setMensajes((m) => [...m, { de: "milo", texto: r.texto, cifra: r.cifra, accion: r.accion }]);
+    setMensajes((m) => [...m, { de: "milo", texto: r.texto, cifra: r.cifra, accion: r.accion, visual: r.visual }]);
     setUltima(r);
     if (enVoz) {
       await hablarEnVoz(r.texto);
@@ -309,6 +359,8 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
     if (pendiente && esNegacion(limpio)) return decirFijo(limpio, TEXTO_CANCELADA, enVoz, mia);
     // Pedir una cotización no es una conversación: se lee del puerto de Belo y se dice tal cual. No pasa por el modelo.
     if (pideCotizar(limpio)) return cotizarPorCodigo(limpio, enVoz, mia);
+    // Preguntar por el futuro tampoco es una conversación: lo dice el código, con la prueba del modelo a la vista. El modelo de lenguaje no opina.
+    if (visualPedido(limpio) === "prediccion") return predecirPorCodigo(limpio, enVoz, mia);
     const rapida = responder(limpio, ctx);
     const antes = mensajes.map((m) => ({ de: m.de, texto: m.texto }));
 
@@ -325,7 +377,10 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
     }
 
     // Y en paralelo la del modelo: cuando llega, reemplaza la de arriba. Si falla, se queda la rápida.
-    let r = rapida;
+    let r: RespuestaVisual = rapida;
+    // La gráfica se pide ya, en paralelo con el modelo: para cuando Milo termina de pensar, normalmente está lista.
+    const quiere = visualPedido(limpio);
+    const visualP = quiere ? cargarVisual(quiere) : Promise.resolve(null);
     setPensando(true);
     try {
       const res = await fetch("/api/chat", {
@@ -352,10 +407,17 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
     // La persona se fue mientras Milo pensaba: la respuesta llega a un panel cerrado y no se dice.
     if (mia !== sesion.current) return;
 
+    const visual = await visualP;
+    if (mia !== sesion.current) return;
+    const sinModelo = enVoz && r === rapida;
+    // Por escrito o con el modelo ya mostrado, la gráfica se cuelga del último mensaje de Milo.
+    if (visual && !sinModelo) setMensajes((m) => m.map((x, i) => (i === m.length - 1 && x.de === "milo" ? { ...x, visual } : x)));
+    if (visual) setUltima((u) => (u ? { ...u, visual } : u));
+
     // Hablando y el modelo no contestó: recién aquí se muestra la rápida, para que diga algo.
-    if (enVoz && r === rapida) {
-      setMensajes((m) => [...m, { de: "milo", texto: rapida.texto, cifra: rapida.cifra, accion: rapida.accion }]);
-      setUltima(rapida);
+    if (sinModelo) {
+      setMensajes((m) => [...m, { de: "milo", texto: rapida.texto, cifra: rapida.cifra, accion: rapida.accion, visual: visual ?? undefined }]);
+      setUltima({ ...rapida, visual: visual ?? undefined });
     }
     if (enVoz) {
       await hablarEnVoz(r.texto);
@@ -565,9 +627,10 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
             <div className="p-cabeza"><MiloMini estado="hablando" /><span>Milo responde corto. Todo lo que mueve plata lo apruebas tú en Belo.</span></div>
             {mensajes.length === 0 && <p className="b-gris" style={{ textAlign: "center" }}>Escribe o toca una sugerencia.</p>}
             {mensajes.map((m, i) => (
-              <div key={i} className={`p-burb ${m.de === "yo" ? "yo" : "mia"}`}>
+              <div key={i} className={`p-burb ${m.de === "yo" ? "yo" : "mia"}${m.visual ? " con-visual" : ""}`}>
                 <p>{m.texto}</p>
-                {m.cifra && <span className="p-cifra">{m.cifra}</span>}
+                {m.visual && <VisualMilo v={m.visual} />}
+                {m.cifra && !m.visual && <span className="p-cifra">{m.cifra}</span>}
                 {m.accion && <button className="p-accion" onClick={() => ejecutar(m.accion!.id)}>{m.accion.etiqueta} <Icono n="flecha" tam={16} /></button>}
               </div>
             ))}
@@ -582,7 +645,7 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
       )}
 
       {modo === "hablar" && (
-        <div className="cel-hoja-cuerpo p-voz">
+        <div className={`cel-hoja-cuerpo p-voz${ultima?.visual ? " con-visual" : ""}`}>
           {/* La mascota es el centro de la pantalla: su cara dice en qué anda sin que haya que leer. */}
           <MiloZona
             vertical
@@ -601,7 +664,7 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
             quien="Milo"
             dice={ultima?.texto ?? mensajes.findLast((m) => m.de === "milo")?.texto ?? "…"}
           />
-          {ultima?.cifra && <div className="p-cifra" style={{ alignSelf: "center" }}>{ultima.cifra}</div>}
+          {ultima?.visual ? <VisualMilo v={ultima.visual} /> : ultima?.cifra && <div className="p-cifra" style={{ alignSelf: "center" }}>{ultima.cifra}</div>}
           {ultima?.accion && (
             <button className="p-accion" style={{ alignSelf: "center" }} onClick={() => ejecutar(ultima.accion!.id)}>
               {ultima.accion.etiqueta} <Icono n="flecha" tam={16} />

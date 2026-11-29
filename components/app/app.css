@@ -356,3 +356,39 @@ button.b-moneda { cursor: pointer; }
 .a-evento { background: #faf9fd; border-radius: 16px; padding: 10px 12px; display: grid; gap: 6px; }
 .a-evento p { font-size: 0.9rem; line-height: 1.35; }
 .a-cifra { font-family: var(--display); font-weight: 800; font-size: 1.15rem; color: var(--c-morado); }
+
+/* Lo que Milo muestra además de decir: tarjeta de cotización y gráficas de la TRM. Una sola serie, un solo color. */
+.v-card { width: 100%; max-width: 320px; box-sizing: border-box; background: #fff; border: 1px solid var(--c-line); border-radius: 18px; padding: 12px 14px; display: grid; gap: 4px; text-align: left; animation: cel-entra 0.3s both; }
+.v-etq { margin: 0; font-size: 0.78rem; color: var(--c-muted); font-weight: 600; }
+.v-hero { margin: 0; font-family: var(--display); font-weight: 800; font-size: 2rem; line-height: 1.05; color: var(--c-morado); font-variant-numeric: tabular-nums; }
+.v-hero.apagado { color: var(--c-muted); }
+.v-sub { margin: 0 0 4px; font-size: 0.8rem; color: var(--c-muted); }
+.v-filas { margin: 6px 0 0; display: grid; gap: 6px; }
+.v-filas > div { display: flex; justify-content: space-between; gap: 12px; font-size: 0.86rem; border-top: 1px solid var(--c-line); padding-top: 6px; }
+.v-filas dt { color: var(--c-muted); } .v-filas dd { margin: 0; white-space: nowrap; font-weight: 700; color: var(--c-fg); text-align: right; font-variant-numeric: tabular-nums; }
+.v-pie { margin: 8px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 0.76rem; color: var(--c-muted); }
+.v-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 600; background: var(--c-lila); color: var(--c-morado); line-height: 1.25; margin: 0; }
+p.v-chip { border-radius: 12px; align-items: flex-start; margin-top: 6px; }
+.v-aviso { background: var(--c-ambar-bg); color: var(--c-ambar); }
+.v-ok { background: var(--c-menta-bg); color: #00704f; }
+.v-grafica { position: relative; }
+.v-grafica svg { width: 100%; height: auto; display: block; touch-action: pan-y; overflow: visible; }
+.v-grid { stroke: var(--c-line); stroke-width: 1; }
+.v-eje { fill: var(--c-muted); font-size: 10px; font-variant-numeric: tabular-nums; }
+.v-linea { fill: none; stroke: var(--c-morado); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.v-area { fill: var(--c-morado); opacity: 0.1; stroke: none; }
+.v-punto { fill: var(--c-morado); stroke: #fff; stroke-width: 2; }
+.v-valor { fill: var(--c-fg); font-size: 11px; font-weight: 700; }
+.v-cruz { stroke: var(--c-muted); stroke-width: 1; }
+.v-tip { fill: var(--c-fg); } .v-tip-txt { fill: #fff; font-size: 11px; font-weight: 600; }
+.v-proy-linea { stroke: #9b97ad; stroke-width: 2; stroke-dasharray: 4 4; fill: none; } .v-proy-linea.usable { stroke: var(--c-morado); }
+.v-proy-punto { fill: #fff; stroke: #9b97ad; stroke-width: 2; } .v-proy-punto.usable { stroke: var(--c-morado); }
+.v-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.p-burb.con-visual { max-width: 94%; width: 100%; }
+/* Con una tarjeta o gráfica en pantalla, la mascota y el micrófono se achican y la pantalla se desplaza: el micrófono nunca queda fuera de alcance. */
+.p-voz.con-visual { gap: 10px; align-content: start; overflow-y: auto; padding-bottom: 24px; }
+.p-voz.con-visual .p-mic { width: 84px; height: 84px; flex: 0 0 auto; }
+/* Con tarjeta en pantalla la burbuja de texto sobra: repite lo que la tarjeta ya dice. La mascota no se toca (su lienzo no se redibuja si cambia de tamaño). */
+.p-voz.con-visual .cel-burbuja { display: none; }
+.v-pregunta { display: none; margin: 8px 0 0; font-weight: 700; font-size: 0.9rem; color: var(--c-fg); }
+.p-voz .v-pregunta { display: block; }
