@@ -48,6 +48,10 @@ export function responder(entrada: string, c: ContextoChat): Respuesta {
   if (/mejor (dia|momento|hora)|cuando (cambi|conviene|es mejor)|(va a|vaya a|ira a) (subir|bajar)|\b(sube|subira|baja|bajara)\b|manana/.test(t)) {
     return { texto: `Nadie sabe qué día será mejor, y no voy a adivinar. Hoy Belo paga ${c.compra ? tasa(c.compra) : "lo que ves en la ficha"} por dólar.`, accion: { id: "plan", etiqueta: "Ver el plan" } };
   }
+  // «Cotizar» es pedir la ficha de un cambio: se hace desde el plan, donde la persona ve el monto y la aprueba en Belo.
+  if (/cotiz|ficha|aprob/.test(t) && !/garant|segur|confi|control|permiso/.test(t)) {
+    return { texto: `Para cotizar armo primero el plan: ${usd(c.aPesosUsd)} a pesos. La cotización la pides ahí y la apruebas tú en Belo.`, cifra: `${usd(c.aPesosUsd)} a pesos`, accion: { id: "plan", etiqueta: "Cotizar ahora" } };
+  }
   if (/plan|pago|llego|cambiar|convertir|repart/.test(t)) {
     return { texto: `Armé el plan de tu pago de ${usd(c.pagoUsd)}: ${usd(c.aPesosUsd)} a pesos, ${usd(c.impuestosUsd)} para impuestos y ${usd(c.libresUsd)} libres.`, cifra: `${usd(c.aPesosUsd)} a pesos`, accion: { id: "plan", etiqueta: "Ver el plan" } };
   }

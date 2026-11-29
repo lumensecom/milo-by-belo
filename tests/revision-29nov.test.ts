@@ -25,3 +25,13 @@ test("La respuesta honesta sobre el futuro pasa el filtro de promesas", () => {
   const revisado = revisarTexto(r.texto);
   assert.ok(revisado.ok !== false, JSON.stringify(revisado));
 });
+
+test("La respuesta de reserva entiende «cotizar» y lleva al plan, donde se pide la cotización", () => {
+  for (const q of ["cotizar", "quiero cotizar un cambio", "Cotiza"]) {
+    const r = responder(q, ctx);
+    assert.match(r.texto, /cotizar|cotización/i, q);
+    assert.equal(r.accion?.id, "plan", q);
+  }
+  // Lo de garantías y permisos sigue donde estaba.
+  assert.match(responder("¿Qué garantías me das de la aprobación?", ctx).texto, /aprobaci/i);
+});
