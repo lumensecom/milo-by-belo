@@ -73,6 +73,16 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
    * callar corta lo que suena pero no lo que viene en camino, y Milo contesta desde un panel ya cerrado.
    */
   const sesion = useRef(0);
+  /**
+   * Hay una grabación abierta. Sin esto, dos caminos que piden escuchar a la vez abrían dos micrófonos:
+   * tu toque para interrumpir a Milo, y la respuesta que esperaba a que Milo callara (el audio se pausa, ella
+   * despierta y también pide escuchar). Los dos grababan lo mismo y Milo te entendía dos veces.
+   */
+  const escuchandoYa = useRef(false);
+  /** Cuál es la última voz que se pidió. La que se pausó para dar paso a otra no debe apagar el «hablando» de la nueva. */
+  const vozActual = useRef(0);
+  /** Lo último que se le preguntó y cuándo: el mismo mensaje llegando dos veces seguidas es un doble disparo, no dos preguntas. */
+  const ultimaPregunta = useRef({ texto: "", cuando: 0 });
   /** Las muletillas ya cargadas, para que suenen sin esperar a descargarse. */
   const muletillas = useRef<HTMLAudioElement[]>([]);
   const ultimaMuletilla = useRef(-1);
@@ -125,6 +135,7 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
     sonando.current?.pause();
     sonando.current = null;
     const mia = sesion.current;
+    const miVoz = ++vozActual.current;
     setHablando(true);
     // Primero la voz de Milo (acentos de América Latina). Si no está configurada, la del navegador.
     // La promesa se resuelve cuando Milo calló: si no, se oye a sí mismo y no para.
@@ -158,12 +169,21 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
             window.speechSynthesis.speak(u);
           }),
       )
-      .finally(() => setHablando(false));
+      // Solo apaga el «hablando» si esta sigue siendo la última voz: una vieja, al pausarse para dar paso a otra,
+      // terminaba DESPUÉS de que la nueva lo encendiera y lo apagaba mientras la nueva seguía sonando.
+      .finally(() => {
+        if (miVoz === vozActual.current) setHablando(false);
+      });
   };
 
   const preguntar = async (q: string, enVoz = false) => {
     const limpio = q.trim();
     if (!limpio) return;
+
+    // El mismo mensaje dos veces en menos de 2 s es un doble disparo (dos grabaciones, un doble toque), no dos preguntas.
+    const ahora = Date.now();
+    if (ultimaPregunta.current.texto === limpio && ahora - ultimaPregunta.current.cuando < 2000) return;
+    ultimaPregunta.current = { texto: limpio, cuando: ahora };
 
     const mia = sesion.current;
     const rapida = responder(limpio, ctx);
@@ -286,7 +306,8 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
     // Corto a propósito: cada sílaba aquí es tiempo que la persona espera antes de poder hablar.
     // Lo que encontraron los agentes está en pantalla y Milo lo cuenta si se lo piden.
     const apertura = "Hola, ¿en qué te ayudo?";
-    setMensajes((m) => [...m, { de: "milo", texto: apertura }]);
+    // En desarrollo React ejecuta este efecto dos veces; sin este chequeo el saludo salía repetido en el hilo.
+    setMensajes((m) => (m.some((x) => x.de === "milo" && x.texto === apertura) ? m : [...m, { de: "milo", texto: apertura }]));
     await hablarEnVoz(apertura);
     if (mia === sesion.current && conversando.current) escuchar();
   };
@@ -326,8 +347,16 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
 
   /** Abre el micrófono, espera a que la persona termine de hablar y le pasa lo dicho a Milo. */
   const escuchar = async () => {
+    // Ya hay una grabación abierta: una segunda grabaría lo mismo y Milo te entendería dos veces.
+    if (escuchandoYa.current) return;
+    escuchandoYa.current = true;
     const mia = sesion.current;
-    const r = await oido.escuchar();
+    let r: Awaited<ReturnType<typeof oido.escuchar>>;
+    try {
+      r = await oido.escuchar();
+    } finally {
+      escuchandoYa.current = false;
+    }
     // Se fue mientras grababa o transcribía: lo que dijo ya no le importa a nadie.
     if (mia !== sesion.current) return;
 
