@@ -68,19 +68,51 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
   const hablarEnVoz = (t: string) => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(t);
-    u.lang = "es-419";
-    window.speechSynthesis.speak(u);
+    // Primero la voz de Milo (acentos de América Latina). Si no está configurada, la del navegador.
+    fetch(`/api/voz?momento=recorrido&texto=${encodeURIComponent(t)}`)
+      .then(async (res) => {
+        if (res.status !== 200) throw new Error("sin voz propia");
+        const audio = new Audio(URL.createObjectURL(await res.blob()));
+        await audio.play();
+      })
+      .catch(() => {
+        const u = new SpeechSynthesisUtterance(t);
+        u.lang = "es-419";
+        window.speechSynthesis.speak(u);
+      });
   };
 
-  const preguntar = (q: string, enVoz = false) => {
+  const preguntar = async (q: string, enVoz = false) => {
     const limpio = q.trim();
     if (!limpio) return;
-    const r = responder(limpio, ctx);
-    setMensajes((m) => [...m, { de: "yo", texto: limpio }, { de: "milo", texto: r.texto, cifra: r.cifra, accion: r.accion }]);
-    setUltima(r);
-    if (enVoz) hablarEnVoz(r.texto);
+
+    // Primero la respuesta por palabras clave: sale al instante y es la que queda si el modelo no contesta.
+    const rapida = responder(limpio, ctx);
+    const antes = mensajes.map((m) => ({ de: m.de, texto: m.texto }));
+    setMensajes((m) => [...m, { de: "yo", texto: limpio }, { de: "milo", texto: rapida.texto, cifra: rapida.cifra, accion: rapida.accion }]);
+    setUltima(rapida);
     if (!enVoz) setModo("escribir");
+
+    // Y en paralelo la del modelo: cuando llega, reemplaza la de arriba. Si falla, se queda la rápida.
+    let r = rapida;
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ entrada: limpio, contexto: ctx, antes }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as Respuesta;
+        if (data?.texto) {
+          r = data;
+          setMensajes((m) => m.map((x, i) => (i === m.length - 1 ? { de: "milo", texto: data.texto, cifra: data.cifra, accion: data.accion } : x)));
+          setUltima(data);
+        }
+      }
+    } catch {
+      // Sin red: se queda la respuesta rápida, que ya está en pantalla.
+    }
+    if (enVoz) hablarEnVoz(r.texto);
   };
 
   const ejecutar = (id: AccionId) => {

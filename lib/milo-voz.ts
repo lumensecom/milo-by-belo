@@ -38,7 +38,9 @@ export type Momento =
   | "recibo"
   | "insight"
   | "garantias"
-  | "mi-plata";
+  | "mi-plata"
+  /** Una frase que la pantalla ya armó con sus cifras. Milo solo la dice: llega en `texto`. */
+  | "recorrido";
 
 export interface DatosVoz {
   usd?: string;
@@ -78,5 +80,8 @@ export function voz(momento: Momento, d: DatosVoz = {}): { dice: string; cifra?:
       return { dice: "Esto cumplo hoy, y esto todavía no. Prefiero decirlo de frente." };
     case "mi-plata":
       return { dice: "Esto hay en la cuenta. Solo lo miro; lo de impuestos lo aparto en dólares." };
+    case "recorrido":
+      // La pantalla ya la armó con sus cifras; aquí no se reescribe.
+      return { dice: d.texto ?? "", cifra: d.cifra };
   }
 }

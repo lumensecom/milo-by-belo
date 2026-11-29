@@ -69,3 +69,37 @@ export function responder(entrada: string, c: ContextoChat): Respuesta {
   }
   return { texto: "No te entendí del todo. Prueba con una de estas opciones." };
 }
+
+// ─── El agente real (Santiago D) ────────────────────────────────────────────
+//
+// `responder` de arriba es la versión por palabras clave y se queda: es el respaldo. Si el modelo no contesta
+// —sin llave, sin red, o pasado el límite del plan gratis— Milo responde igual con ella. En una demo eso importa
+// más que la elegancia: el panel nunca se queda mudo.
+//
+// `responderConModelo` es la misma pregunta, pero con un modelo que elige qué cifras pedir. Las cifras siguen
+// saliendo del código (regla 3): el modelo solo decide cuál herramienta llamar y cómo redactar. Corre en el
+// servidor, por /api/agente, porque la llave nunca puede salir al navegador.
+
+/** Lo que el panel le manda al servidor: lo dicho hasta ahora, para que Milo no repregunte lo que ya sabe. */
+export interface TurnoChat {
+  de: "yo" | "milo";
+  texto: string;
+}
+
+/**
+ * Milo responde con el modelo. Si algo falla, cae en `responder` (palabras clave) y nadie se entera.
+ * Solo para el servidor: usa la llave del entorno.
+ */
+export async function responderConModelo(entrada: string, c: ContextoChat, antes: TurnoChat[] = []): Promise<Respuesta> {
+  const { conversar } = await import("./milo-chat.ts");
+  const respaldo = responder(entrada, c);
+
+  const salida = await conversar("accion", [
+    ...antes.map((t) => ({ de: (t.de === "yo" ? "persona" : "milo") as "persona" | "milo", texto: t.texto })),
+    { de: "persona" as const, texto: entrada },
+  ]);
+
+  if (salida.sinLlave || !salida.dice) return respaldo;
+  // La acción la sigue eligiendo el código: el botón lleva a una pantalla real, y eso no se improvisa.
+  return { texto: salida.dice, cifra: respaldo.cifra, accion: respaldo.accion };
+}

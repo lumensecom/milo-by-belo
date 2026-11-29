@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Milo, type EstadoMilo } from "@/components/milo/Milo";
 import { NOMBRE_AGENTE } from "@/components/milo/eventos";
+import { useVozMilo } from "@/components/milo/useVozMilo";
 import { cop, pct, tasa, usd } from "@/agents/decision/src/formato";
 import { REGLAS, UMBRAL_DERIVA_PCT, VIDA_LINK_MS, estadoLink, guardiaDeriva, preguntaAntesDeCotizar } from "@/lib/reglas";
 import type { ResultadoPlan } from "@/lib/plan";
@@ -54,6 +55,7 @@ export function Recorrido() {
   const [fichaNueva, setFichaNueva] = useState<number | null>(null);
   const [fase, setFase] = useState<"esperando" | "aprobando" | "aprobado">("esperando");
   const [historial, setHistorial] = useState<Historial | null>(null);
+  const voz = useVozMilo();
   const pedido = useRef(0);
 
   // El plan: se pide al servidor al cargar y cada vez que cambian los controles.
@@ -142,6 +144,14 @@ export function Recorrido() {
     dice = "Esto te prometo, y esto todavía no cumplo. Prefiero decírtelo.";
   }
 
+  // Milo dice en voz alta lo que acaba de aparecer en su burbuja. Se sintetiza en el momento,
+  // con las cifras de esta pantalla: no son clips grabados. Si la voz está apagada, `decir` no hace nada.
+  useEffect(() => {
+    if (dice) voz.decir("recorrido", { texto: dice, cifra });
+    // Solo al cambiar lo que dice: si se incluyera `voz`, hablaría de nuevo en cada render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dice, cifra]);
+
   const reiniciar = () => {
     setPaso(0); setOperar(false); setConfirmoTope(false); setVenceEn(null); setBajaSimulada(false); setFichaNueva(null); setFase("esperando");
   };
@@ -161,6 +171,15 @@ export function Recorrido() {
           Milo <small>by belo · demo del reto Banca agéntica</small>
         </div>
         <div className="acciones">
+          <button
+            type="button"
+            className={`pastilla ${voz.activa ? "morado" : "menta"}`}
+            onClick={voz.activar}
+            aria-pressed={voz.activa}
+            title="Los navegadores callan el audio hasta que alguien toca algo. Un toque y Milo habla solo."
+          >
+            {voz.activa ? (voz.hablando ? "Milo habla…" : "Silenciar a Milo") : "Oír a Milo"}
+          </button>
           <span className="pastilla ambar">Demo: no mueve plata</span>
           <span className={`pastilla ${operar ? "morado" : "menta"}`}>{operar ? "Permiso: operar con tope" : "Permiso: solo mirar"}</span>
         </div>

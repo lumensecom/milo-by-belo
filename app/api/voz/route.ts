@@ -17,6 +17,7 @@ const MOMENTOS: Momento[] = [
   "insight",
   "garantias",
   "mi-plata",
+  "recorrido",
 ];
 
 function esMomento(valor: string | null): valor is Momento {

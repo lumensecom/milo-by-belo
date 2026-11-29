@@ -26,6 +26,7 @@ const EMOCION: Record<Momento, string> = {
   insight: "curioso",
   garantias: "cálido",
   "mi-plata": "normal",
+  recorrido: "normal",
 };
 
 export interface OpcionesAudio {
