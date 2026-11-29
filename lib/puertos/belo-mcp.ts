@@ -24,7 +24,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { crearProveedor, estaConectado, NoConectado, puedeOperar, scopesConcedidos, URL_MCP } from "./belo-oauth.ts";
 import { UnauthorizedError } from "@modelcontextprotocol/sdk/client/auth.js";
-import { NoImplementado, type Alcancia, type CotizacionSwap, type CuentaBelo, type MovimientoBelo, type PuertoBelo, type Saldo } from "./tipos.ts";
+import { ErrorEntrada, NoImplementado, type Alcancia, type CotizacionSwap, type CuentaBelo, type MovimientoBelo, type PuertoBelo, type Saldo } from "./tipos.ts";
 
 export const URL_MCP_BELO = URL_MCP;
 
@@ -134,8 +134,27 @@ export function crearBeloMcp(lector: LectorMcp = lectorReal()): PuertoBelo {
       }
       return todos;
     },
-    async cotizarSwap(_usd: number): Promise<CotizacionSwap> {
-      throw new NoImplementado("Cotizar por el MCP de Belo (belo_preview_swap): falta que la persona autorice una cotización de monto chico, y");
+    async cotizarSwap(usd: number): Promise<CotizacionSwap> {
+      // belo_preview_swap solo cotiza: no mueve fondos. Los montos van como texto, nunca como número decimal.
+      // Hace falta saldo de USDT: sin él Belo responde «insufficient_funds» y se le dice a la persona en sus palabras.
+      const monto = usd.toFixed(2);
+      let q: Fila;
+      try {
+        q = (await lector.llamar("belo_preview_swap", { pairCode: "USDT/COLt", quoteAmount: monto, quoteCurrency: "USDT", type: "SELL" })) as Fila;
+      } catch (e) {
+        if (e instanceof NoConectado) throw e;
+        const motivo = e instanceof Error ? e.message : "";
+        if (/insufficient/i.test(motivo)) throw new ErrorEntrada(`Tu saldo en dólares digitales no alcanza para ${usd.toLocaleString("es-CO", { maximumFractionDigits: 2 })}. Revisa tu saldo en Belo.`, 400);
+        throw new ErrorEntrada("Belo no me dio la cotización en este momento. Intenta de nuevo.", 502);
+      }
+      const tasa = num(q.price);
+      const recibe = num(q.quoteAmount);
+      if (!q.id || tasa === undefined || recibe === undefined || !q.expiresAt) throw new ErrorEntrada("Belo respondió algo que no entiendo. Intenta de nuevo.", 502);
+      // Belo nombra los montos por el PAR, no por la moneda en que se pidió: `baseAmount` son los USDT y `quoteAmount` los pesos (COLt).
+      const dolares = num(q.baseAmount) ?? usd;
+      // Si los números no cuadran entre sí, no se le muestra a la persona: una ficha con una cuenta rara es peor que no tener ficha.
+      if (Math.abs(dolares * tasa - recibe) > Math.max(2, recibe * 0.01)) throw new ErrorEntrada("La cotización de Belo no cuadra. Intenta de nuevo.", 502);
+      return { id: String(q.id), par: "USDT/COLt", tipo: "SELL", usd: dolares, recibeCop: recibe, tasa, comisionCop: null, venceEn: String(q.expiresAt), origen: "mcp" };
     },
     async confirmarSwap(_id: string) {
       throw new NoImplementado("Confirmar por el MCP de Belo (belo_confirm_swap): lo aprueba la persona en Belo, no Milo, y");
