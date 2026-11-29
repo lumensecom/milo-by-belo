@@ -14,7 +14,8 @@ import { MiloMini, MiloZona } from "./MiloSlot";
 import { Ico, type NombreIco } from "./iconos";
 import { Icono } from "./ui";
 
-type Modo = "inicio" | "opciones" | "escribir" | "hablar" | "hallazgos";
+/** «hablar» es la casa de Milo: el panel abre ahí. Los demás son salidas, no el menú principal. */
+type Modo = "hablar" | "escribir" | "opciones" | "hallazgos";
 type Mensaje = { de: "yo" | "milo"; texto: string; cifra?: string; accion?: Respuesta["accion"] };
 
 interface Props {
@@ -40,7 +41,9 @@ const OPCIONES: { ico: NombreIco; t: string; q: string }[] = [
 // Antes se usaba el reconocimiento del navegador, que solo existe en Chrome y Edge y falla en Brave.
 
 export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver }: Props) {
-  const [modo, setModo] = useState<Modo>("inicio");
+  // Milo es un asistente de voz: abre hablando, no con un menú. Escribir y Opciones quedan
+  // en la esquina por si el micrófono falla.
+  const [modo, setModo] = useState<Modo>("hablar");
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
   const [texto, setTexto] = useState("");
   /** Milo está diciendo algo en voz alta. Mientras tanto se le puede interrumpir. */
@@ -69,31 +72,32 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
   };
 
   useEffect(() => { fin.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [mensajes]);
-  // Al abrir el panel, Milo no espera a que le pregunten: corre a sus ocho agentes y mira qué hay.
-  // Lo que traen ya pasó por la capa de reglas, así que lo que llega aquí es lo que se puede mostrar.
+  // Al abrir el panel, Milo no espera a que le pregunten: corre a sus ocho agentes, cuenta lo que
+  // encontró y recién ahí escucha. Lo que traen ya pasó por la capa de reglas.
   useEffect(() => {
     let vivo = true;
     fetch("/api/orquestar")
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { eventos?: EventoOrquestado[] } | null) => {
-        if (vivo && d?.eventos?.length) setHallazgos(d.eventos);
+        if (!vivo) return;
+        if (d?.eventos?.length) setHallazgos(d.eventos);
+        abrirHablando(d?.eventos?.[0] ?? null);
       })
       .catch(() => {
-        // Sin agentes, el panel sigue igual: saluda y espera. No se rompe nada.
+        // Sin agentes, Milo abre igual: saluda corto y escucha.
+        if (vivo) abrirHablando(null);
       });
     return () => {
       vivo = false;
     };
+    // Solo al abrir el panel.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     // Al cerrar el panel: nada de micrófono abierto ni audio sonando por detrás.
-    return () => {
-      conversando.current = false;
-      oido.soltar();
-      window.speechSynthesis.cancel();
-    };
-    // Solo al desmontar: `oido.soltar` es estable y volver a correr esto cerraría el micrófono en uso.
+    return () => callarTodo();
+    // Solo al desmontar: `callarTodo` no cambia y volver a correr esto cortaría a Milo en mitad de una frase.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -196,15 +200,37 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
   /** Lo más urgente que encontraron los agentes. El orquestador ya los ordenó por prioridad. */
   const loPrimero = hallazgos?.[0] ?? null;
 
-  /** Entrar a «Hablar»: Milo saluda y, apenas calla, empieza a escuchar. No hay que tocar el micrófono. */
-  const empezarAHablar = async () => {
-    setModo("hablar");
+  /**
+   * Apaga TODO lo que pueda seguir sonando o escuchando: la conversación, el micrófono, el audio de
+   * Milo y la voz del navegador. Son cuatro cosas distintas y olvidar una deja a Milo hablando solo
+   * después de que la persona cerró el panel.
+   */
+  const callarTodo = () => {
+    conversando.current = false;
+    oido.soltar();
+    sonando.current?.pause();
+    sonando.current = null;
+    setHablando(false);
+    if (typeof window !== "undefined") window.speechSynthesis.cancel();
+  };
+
+  /** Cerrar el panel: primero se calla, después se cierra. Si no, Milo sigue hablando desde una pantalla cerrada. */
+  const cerrarPanel = () => {
+    callarTodo();
+    cerrar();
+  };
+
+  /**
+   * Lo primero que pasa al abrir el panel: Milo cuenta lo más importante que encontró y después
+   * escucha. Nadie toca un botón; es un asistente de voz, no un menú.
+   */
+  const abrirHablando = async (primero: EventoOrquestado | null) => {
     conversando.current = true;
-    // Si los agentes encontraron algo, Milo abre con eso en vez de un saludo vacío: eso es tener iniciativa.
-    // Si no, corto a propósito: cada sílaba aquí es tiempo que la persona espera antes de poder hablar.
-    const saludo = loPrimero ? `${loPrimero.mensaje} ¿Qué quieres hacer?` : "Te escucho.";
-    setMensajes((m) => [...m, { de: "milo", texto: saludo }]);
-    await hablarEnVoz(saludo);
+    // Con hallazgo, Milo abre contándolo: eso es tener iniciativa. Sin él, corto a propósito,
+    // porque cada sílaba aquí es tiempo que la persona espera antes de poder hablar.
+    const apertura = primero ? `${primero.mensaje} ¿Qué quieres hacer?` : "Hola, soy Milo. ¿Qué quieres hacer?";
+    setMensajes((m) => [...m, { de: "milo", texto: apertura }]);
+    await hablarEnVoz(apertura);
     if (conversando.current) escuchar();
   };
 
@@ -233,6 +259,8 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
   };
 
   const ejecutar = (id: AccionId) => {
+    // Irse a otra pantalla también calla a Milo: si no, sigue hablando sobre lo que la persona ya dejó atrás.
+    callarTodo();
     cerrar();
     if (id === "plan") abrirPlan();
     else if (id === "historial" || id === "confianza" || id === "alcancias") ver(id);
@@ -260,42 +288,38 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
     setModo("escribir");
   };
 
+  /** Vuelve a la pantalla de voz, que es la casa de Milo. Antes de irse corta lo que esté sonando. */
   const volver = () => {
-    // Salir corta la conversación: ni micrófono abierto ni audio sonando de fondo.
-    conversando.current = false;
-    oido.soltar();
-    window.speechSynthesis.cancel();
-    setModo("inicio");
+    callarTodo();
+    setModo("hablar");
   };
 
   return (
     <div className="cel-hoja" role="dialog" aria-label="Habla con Milo">
       <div className="cel-hoja-top">
-        {modo === "inicio" ? <span /> : <button className="b-atras" style={{ padding: 0 }} onClick={volver}><Icono n="atras" /> Volver</button>}
-        <button className="cel-ico-btn" onClick={cerrar} aria-label="Cerrar"><Icono n="cerrar" /></button>
+        {modo === "hablar" ? (
+          <span />
+        ) : (
+          <button className="b-atras" style={{ padding: 0 }} onClick={volver}>
+            <Icono n="atras" /> Volver a hablar
+          </button>
+        )}
+        <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
+          {/* Por si el micrófono falla o la persona prefiere no hablar en voz alta. */}
+          {modo === "hablar" && (
+            <>
+              <button className="cel-ico-btn" onClick={() => { callarTodo(); setModo("escribir"); }} aria-label="Escribirle a Milo">
+                <Ico n="chat" tam={22} />
+              </button>
+              <button className="cel-ico-btn" onClick={() => { callarTodo(); setModo("opciones"); }} aria-label="Ver las opciones">
+                <Ico n="cuadricula" tam={22} />
+              </button>
+            </>
+          )}
+          <button className="cel-ico-btn" onClick={cerrarPanel} aria-label="Cerrar"><Icono n="cerrar" /></button>
+        </div>
       </div>
 
-      {modo === "inicio" && (
-        <div className="cel-hoja-cuerpo">
-          <MiloZona
-            estado={loPrimero ? (loPrimero.tipo === "alerta" ? "alerta" : loPrimero.tipo === "oportunidad" ? "hoy-conviene" : "hablando") : "hablando"}
-            quien="Milo"
-            dice={loPrimero?.mensaje ?? "Hola. ¿Cómo quieres que te ayude?"}
-          />
-          {loPrimero?.cifra && <div className="p-cifra" style={{ alignSelf: "center" }}>{loPrimero.cifra}</div>}
-          {hallazgos && hallazgos.length > 1 && (
-            <button className="p-accion" style={{ alignSelf: "center" }} onClick={() => setModo("hallazgos")}>
-              Ver lo demás que encontré ({hallazgos.length - 1}) <Icono n="flecha" tam={16} />
-            </button>
-          )}
-          <div className="p-modos">
-            <button className="p-modo" onClick={empezarAHablar}><span className="p-i"><Ico n="microfono" tam={34} /></span><span><b>Hablar</b><small>Te saludo y te escucho</small></span><Icono n="flecha" tam={18} /></button>
-            <button className="p-modo" onClick={() => setModo("escribir")}><span className="p-i"><Ico n="chat" tam={34} /></span><span><b>Escribir</b><small>Pregúntame lo que quieras</small></span><Icono n="flecha" tam={18} /></button>
-            <button className="p-modo" onClick={() => setModo("opciones")}><span className="p-i"><Ico n="cuadricula" tam={34} /></span><span><b>Opciones</b><small>Elige una acción</small></span><Icono n="flecha" tam={18} /></button>
-          </div>
-          <button className="cel-btn" onClick={() => { cerrar(); abrirPlan(); }}>Ver el plan de mi pago</button>
-        </div>
-      )}
 
       {modo === "hallazgos" && (
         <div className="cel-hoja-cuerpo">
@@ -346,19 +370,34 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
 
       {modo === "hablar" && (
         <div className="cel-hoja-cuerpo p-voz">
-          <h2 className="p-t">
-            {escuchando
-              ? "Te escucho…"
-              : oido.transcribiendo
-                ? "Entendiendo…"
-                : pensando
-                  ? "Miro las cifras…"
-                  : hablando
-                    ? "Hablando"
-                    : ultima
-                      ? "Toca para seguir"
-                      : "Un momento…"}
-          </h2>
+          {/* La mascota es el centro de la pantalla: su cara dice en qué anda sin que haya que leer. */}
+          <MiloZona
+            estado={
+              escuchando
+                ? "tu-manejas"
+                : pensando || oido.transcribiendo
+                  ? "pensando"
+                  : loPrimero?.tipo === "alerta"
+                    ? "alerta"
+                    : loPrimero?.tipo === "oportunidad"
+                      ? "hoy-conviene"
+                      : "hablando"
+            }
+            quien="Milo"
+            dice={ultima?.texto ?? mensajes.findLast((m) => m.de === "milo")?.texto ?? "…"}
+          />
+          {ultima?.cifra && <div className="p-cifra" style={{ alignSelf: "center" }}>{ultima.cifra}</div>}
+          {ultima?.accion && (
+            <button className="p-accion" style={{ alignSelf: "center" }} onClick={() => ejecutar(ultima.accion!.id)}>
+              {ultima.accion.etiqueta} <Icono n="flecha" tam={16} />
+            </button>
+          )}
+          {hallazgos && hallazgos.length > 1 && !ultima && (
+            <button className="p-accion" style={{ alignSelf: "center" }} onClick={() => setModo("hallazgos")}>
+              Ver lo demás que encontré ({hallazgos.length - 1}) <Icono n="flecha" tam={16} />
+            </button>
+          )}
+
           <button
             className={`p-mic ${escuchando ? "on" : ""} ${hablando ? "cortable" : ""}`}
             onClick={alternarMicrofono}
@@ -368,23 +407,17 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
             <span className="p-ondas" />
             <Ico n="microfono" tam={46} />
           </button>
-          {!escuchando && !oido.transcribiendo && !ultima && (
-            <p className="b-gris" style={{ textAlign: "center" }}>
-              La primera vez el navegador pide permiso para el micrófono.
-            </p>
-          )}
-          {escuchando && (
-            <p className="b-gris" style={{ textAlign: "center" }}>
-              Habla cuando quieras. Respondo y vuelvo a escuchar; toca el micrófono para parar.
-            </p>
-          )}
-          {hablando && (
-            <p className="b-gris" style={{ textAlign: "center" }}>
-              Toca el micrófono para interrumpirme.
-            </p>
-          )}
-          {ultima && <div className="p-burb mia"><p>{ultima.texto}</p>{ultima.cifra && <span className="p-cifra">{ultima.cifra}</span>}{ultima.accion && <button className="p-accion" onClick={() => ejecutar(ultima.accion!.id)}>{ultima.accion.etiqueta} <Icono n="flecha" tam={16} /></button>}</div>}
-          <div className="p-sug" style={{ justifyContent: "center" }}>{SUGERENCIAS.slice(0, 3).map((s) => <button key={s} onClick={() => preguntar(s, true)}>{s}</button>)}</div>
+          <p className="p-estado b-gris" style={{ textAlign: "center" }} aria-live="polite">
+            {escuchando
+              ? "Te escucho…"
+              : oido.transcribiendo
+                ? "Entendiendo…"
+                : pensando
+                  ? "Miro las cifras…"
+                  : hablando
+                    ? "Toca para interrumpirme"
+                    : "Toca para hablarme"}
+          </p>
         </div>
       )}
     </div>

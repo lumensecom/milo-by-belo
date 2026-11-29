@@ -388,3 +388,57 @@
 ✓ Compiled in 184ms
 ✓ Compiled in 44ms
  GET /api/voz?momento=recorrido&texto=Con+quinientos+dolares+recibes+un+millon+trescientos+setenta+y+seis+mil+pesos+colombianos. 200 in 2.8s (next.js: 17ms, application-code: 2.8s)
+ GET / 200 in 175ms (next.js: 20ms, application-code: 156ms)
+ GET /api/voz?momento=recorrido&texto=Prueba 200 in 1581ms (next.js: 1.8ms, application-code: 1579ms)
+ POST /api/chat 200 in 811ms (next.js: 4ms, application-code: 807ms)
+ GET /api/orquestar 200 in 903ms (next.js: 1.8ms, application-code: 901ms)
+ POST /api/escuchar 400 in 10ms (next.js: 1.4ms, application-code: 8ms)
+ GET / 200 in 93ms (next.js: 3ms, application-code: 91ms)
+ GET /api/cuenta 200 in 16ms (next.js: 3ms, application-code: 13ms)
+ GET /api/historial 200 in 59ms (next.js: 3ms, application-code: 56ms)
+ GET /api/tasas 200 in 65ms (next.js: 8ms, application-code: 57ms)
+ POST /api/plan 200 in 51ms (next.js: 2.0ms, application-code: 49ms)
+ GET /api/cuenta 200 in 32ms (next.js: 1.8ms, application-code: 30ms)
+ GET /api/historial 200 in 35ms (next.js: 2ms, application-code: 33ms)
+ GET /api/tasas 200 in 52ms (next.js: 2ms, application-code: 50ms)
+ GET /api/orquestar 200 in 65ms (next.js: 10ms, application-code: 55ms)
+ GET /api/orquestar 200 in 46ms (next.js: 3ms, application-code: 43ms)
+ POST /api/escuchar 200 in 544ms (next.js: 1.7ms, application-code: 543ms)
+ POST /api/escuchar 200 in 703ms (next.js: 12ms, application-code: 691ms)
+ POST /api/chat 200 in 680ms (next.js: 2ms, application-code: 678ms)
+ POST /api/chat 200 in 732ms (next.js: 1.9ms, application-code: 730ms)
+ GET /api/voz?momento=recorrido&texto=De%20nada.%20%C2%BFQuer%C3%A9s%20cotizar%20un%20cambio%20o%20repartir%20alg%C3%BAn%20pago%20ahora%3F 200 in 4.6s (next.js: 1.5ms, application-code: 4.6s)
+ GET /api/voz?momento=recorrido&texto=De%20nada.%20%C2%BFCu%C3%A1ntos%20d%C3%B3lares%20quer%C3%A9s%20cambiar%20ahora%3F%20(por%20ejemplo%2C%20US%24300%20equivalen%20a%E2%80%AF%E2%89%88%E2%80%AF%241%E2%80%AF018%E2%80%AF000%E2%80%AFpesos%20colombianos). 200 in 6.8s (next.js: 4ms, application-code: 6.8s)
+ POST /api/escuchar 200 in 1048ms (next.js: 6ms, application-code: 1042ms)
+ GET /api/orquestar 200 in 79ms (next.js: 2.0ms, application-code: 77ms)
+ GET /api/orquestar 200 in 56ms (next.js: 4ms, application-code: 52ms)
+ POST /api/chat 200 in 606ms (next.js: 2ms, application-code: 604ms)
+ GET /api/voz?momento=recorrido&texto=De%20nada.%20%C2%BFArmo%20la%20ficha%20para%20cambiar%20los%20US%E2%80%AF%24727%20y%20cubrir%20los%20%242%E2%80%AF500%E2%80%AF000%E2%80%AFCOP%20del%20mes%3F 200 in 3.4s (next.js: 1.7ms, application-code: 3.4s)
+✓ Compiled in 339ms
+✓ Compiled in 37ms
+✓ Compiled in 36ms
+✓ Compiled in 174ms
+✓ Compiled in 41ms
+✓ Compiled in 84ms
+✓ Compiled in 18ms
+✓ Compiled in 21ms
+✓ Compiled in 56ms
+ GET / 200 in 89ms (next.js: 10ms, application-code: 79ms)
+ GET /api/orquestar 200 in 690ms (next.js: 8ms, application-code: 682ms)
+ GET /api/orquestar 200 in 37ms (next.js: 2ms, application-code: 35ms)
+ GET /api/voz?momento=recorrido&texto=El%202026-09-02%20un%20cambio%20(PayPal%20%E2%86%92%20Nequi)%20cost%C3%B3%206%2C4%25%20frente%20a%20la%20TRM%2C%20m%C3%A1s%20del%20doble%20de%20lo%20habitual.%20Es%20un%20dato%20de%20ejemplo.%20%C2%BFQu%C3%A9%20quieres%20hacer%3F 200 in 6.7s (next.js: 1.7ms, application-code: 6.7s)
+ POST /api/escuchar 200 in 695ms (next.js: 1.0ms, application-code: 694ms)
+ POST /api/chat 200 in 896ms (next.js: 0.9ms, application-code: 895ms)
+ GET /api/voz?momento=recorrido&texto=%C2%BFCotizo%20el%20cambio%20de%20d%C3%B3lares%20a%20pesos%20colombianos%3F%20Ind%C3%ADcame%20el%20monto%20en%20d%C3%B3lares%20que%20deseas%20cambiar. 200 in 2.8s (next.js: 1.0ms, application-code: 2.8s)
+ POST /api/escuchar 200 in 563ms (next.js: 2.0ms, application-code: 561ms)
+ POST /api/chat 200 in 777ms (next.js: 0.8ms, application-code: 776ms)
+ GET /api/voz?momento=recorrido&texto=Escucho.%20%C2%BFEn%20qu%C3%A9%20puedo%20ayudar%3F 200 in 1276ms (next.js: 0.7ms, application-code: 1275ms)
+ POST /api/escuchar 200 in 348ms (next.js: 1.2ms, application-code: 347ms)
+ POST /api/chat 200 in 631ms (next.js: 0.9ms, application-code: 630ms)
+ GET /api/voz?momento=recorrido&texto=%C2%A1De%20nada!%20%C2%BFEn%20qu%C3%A9%20puedo%20ayudarte%20hoy%3A%20cambiar%20d%C3%B3lares%2C%20repartir%20un%20pago%20o%20revisar%20tu%20historial%3F 200 in 2.7s (next.js: 1.0ms, application-code: 2.7s)
+✓ Compiled in 233ms
+✓ Compiled in 58ms
+✓ Compiled in 37ms
+✓ Compiled in 21ms
+✓ Compiled in 22ms
+✓ Compiled in 20ms
