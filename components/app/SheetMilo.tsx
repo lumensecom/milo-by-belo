@@ -16,6 +16,8 @@ import { Chip, Icono, Num } from "./ui";
 export type Params = { pagoUsd: number; gastosCop: number; impuestosPct: number; topeUsd: number };
 
 interface Props {
+  /** Dólares digitales (USDT) que hay en la cuenta. El plan no puede cambiar más de lo que hay. null si no se sabe. */
+  saldoUsd?: number | null;
   /** Para abrir directo en el recibo cuando el pago ya se repartió. */
   pasoInicial?: number;
   /** Avisa que la persona aprobó, para que el resto de la app lo refleje. */
@@ -27,7 +29,7 @@ interface Props {
   cerrar: () => void;
 }
 
-export function SheetMilo({ plan, params, setParams, setOperar, cerrar, pasoInicial = 0, alAprobar }: Props) {
+export function SheetMilo({ plan, params, setParams, setOperar, cerrar, pasoInicial = 0, alAprobar, saldoUsd = null }: Props) {
   const [paso, setPaso] = useState(pasoInicial);
   const [confirmoTope, setConfirmoTope] = useState(false);
   const [cot, setCot] = useState<CotizacionSwap | null>(null);
@@ -109,7 +111,26 @@ export function SheetMilo({ plan, params, setParams, setOperar, cerrar, pasoInic
     }
   };
 
+  // Lo que se puede cambiar nunca pasa de lo que hay en la cuenta: el «pago» ya está en el saldo.
+  const saldoConocido = saldoUsd != null;
+  const sinSaldo = saldoConocido && saldoUsd < 1;
+  const maxBruto = saldoConocido ? Math.max(1, Math.min(5000, Math.floor(saldoUsd))) : 5000;
+  // Con montos grandes el slider avanza de 10 en 10 y arranca en 10, para que el máximo se pueda alcanzar; con montos chicos, de 1 en 1.
+  const pasoPago = maxBruto <= 300 ? 1 : 10;
+  const maxPago = pasoPago === 1 ? maxBruto : Math.floor(maxBruto / 10) * 10;
+  useEffect(() => {
+    // Solo mientras se arma el plan: después de aprobar, el saldo baja y el recibo tiene que seguir mostrando lo que se aprobó.
+    if (paso === 0 && fase === "esperando" && saldoConocido && !sinSaldo && params.pagoUsd > maxPago) setParams((p) => ({ ...p, pagoUsd: maxPago }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saldoUsd, maxPago, paso, fase]);
+
   const ver = (p: number) => { setPaso(p); };
+  /** Volver al plan para cambiarlo: se suelta todo lo del paso anterior, para que la cotización nueva sea del monto nuevo. */
+  const volverAlPlan = () => {
+    venceOverride.current = null;
+    setCot(null); setErrCot(null); setConfirmoTope(false); setFase("esperando"); setBaja(false); setFichaNueva(null); setErrAprob(null);
+    setPaso(0);
+  };
   const nuevaCot = () => { venceOverride.current = null; void pedirCotizacion(); };
   const verFichaNueva = () => { setFichaNueva(tasaActual); setVence(new Date(Date.now() + 15 * 60_000).toISOString()); setAhora(Date.now()); };
 
@@ -131,6 +152,7 @@ export function SheetMilo({ plan, params, setParams, setOperar, cerrar, pasoInic
   return (
     <div className="cel-hoja" role="dialog" aria-label="Milo: el plan de tu pago">
       <div className="cel-hoja-top">
+        {paso === 1 && fase === "esperando" ? <button className="cel-atras" onClick={volverAlPlan} aria-label="Volver al plan"><span style={{ display: "inline-block", transform: "rotate(180deg)", lineHeight: 0 }}><Icono n="flecha" tam={18} /></span> Atrás</button> : <span />}
         <div className="cel-puntos" aria-label={`Paso ${paso + 1} de 3`}>{[0, 1, 2].map((i) => <i key={i} className={i <= paso ? "on" : ""} />)}</div>
         <button className="cel-ico-btn" onClick={cerrar} aria-label="Cerrar"><Icono n="cerrar" /></button>
       </div>
@@ -139,12 +161,19 @@ export function SheetMilo({ plan, params, setParams, setOperar, cerrar, pasoInic
 
         {paso === 0 && (
           <div key="p0" className="cel-enter">
-            <section className="cel-card">
-              <div className="cel-ctl"><label htmlFor="pago">Pago que llegó <output>{usd(params.pagoUsd)}</output></label><input id="pago" type="range" min={200} max={5000} step={50} value={params.pagoUsd} onChange={(e) => setParams((p) => ({ ...p, pagoUsd: Number(e.target.value) }))} /></div>
+            {sinSaldo && (
+              <section className="cel-card alerta">
+                <h3>Sin dólares en tu cuenta</h3>
+                <p>Milo arma el plan con los dólares digitales que tienes en Belo, y hoy son {usd(saldoUsd ?? 0)}. Cuando llegue un pago, vuelve aquí.</p>
+              </section>
+            )}
+            {!sinSaldo && <section className="cel-card">
+              <div className="cel-ctl"><label htmlFor="pago">Pago que llegó <output>{usd(params.pagoUsd)}</output></label><input id="pago" type="range" min={pasoPago} max={maxPago} step={pasoPago} value={params.pagoUsd} onChange={(e) => setParams((p) => ({ ...p, pagoUsd: Number(e.target.value) }))} /></div>
               <div className="cel-ctl"><label htmlFor="gastos">Pesos que necesitas este mes <output>{cop(params.gastosCop)}</output></label><input id="gastos" type="range" min={500000} max={8000000} step={100000} value={params.gastosCop} onChange={(e) => setParams((p) => ({ ...p, gastosCop: Number(e.target.value) }))} /></div>
               <div className="cel-ctl"><label htmlFor="imp">Apartar para impuestos <output>{params.impuestosPct} %</output></label><input id="imp" type="range" min={0} max={40} step={1} value={params.impuestosPct} onChange={(e) => setParams((p) => ({ ...p, impuestosPct: Number(e.target.value) }))} /></div>
-            </section>
-            {d && (
+              {saldoConocido && <p className="cel-nota">Máximo: lo que tienes en dólares digitales ({usd(Math.floor(saldoUsd ?? 0))}).</p>}
+            </section>}
+            {d && !sinSaldo && (
               <section className="cel-card">
                 <div className="cel-barra" role="img" aria-label="Reparto del pago">
                   <div className="p" style={{ flex: `${Math.max(d.plan.aPesosUsd, 0.01)} 1 0` }}>{d.plan.aPesosUsd > 90 ? usd(d.plan.aPesosUsd) : ""}</div>
@@ -152,19 +181,19 @@ export function SheetMilo({ plan, params, setParams, setOperar, cerrar, pasoInic
                   <div className="l" style={{ flex: `${Math.max(d.plan.libresUsd, 0.01)} 1 0` }}>{d.plan.libresUsd > 90 ? usd(d.plan.libresUsd) : ""}</div>
                 </div>
                 <div className="cel-ley">
-                  <div><i className="pt" style={{ background: "#8ec5ff" }} /><span><b>A pesos</b> · {usd(d.plan.aPesosUsd)} para tus gastos del mes</span></div>
-                  <div><i className="pt" style={{ background: "#ffd27a" }} /><span><b>Impuestos</b> · {usd(d.plan.impuestosUsd)} apartados en dólares (los separa Milo; Belo no los bloquea)</span></div>
-                  <div><i className="pt" style={{ background: "#6be3b8" }} /><span><b>Libre</b> · {usd(d.plan.libresUsd)} rindiendo en tu cuenta</span></div>
+                  <div><i className="pt" style={{ background: "#8ec5ff" }} /><span><b>A pesos</b> · {usd(d.plan.aPesosUsd)}</span></div>
+                  <div><i className="pt" style={{ background: "#ffd27a" }} /><span><b>Impuestos</b> · {usd(d.plan.impuestosUsd)}, en dólares</span></div>
+                  <div><i className="pt" style={{ background: "#6be3b8" }} /><span><b>Libre</b> · {usd(d.plan.libresUsd)}, rindiendo</span></div>
                 </div>
                 <div className="cel-fila" style={{ alignItems: "flex-end" }}>
                   <div><span className="cel-et">Se queda en tu cuenta</span><br /><Num valor={d.plan.quedaEnDolaresPct} formato={(n) => pct(n, 0)} className="cel-num m" /></div>
                   <div style={{ textAlign: "right" }}><span className="cel-et">Rendiría al mes</span><br />{d.plan.rendimientoMesUsd != null ? <Num valor={d.plan.rendimientoMesUsd} formato={(n) => usd(Math.round(n * 100) / 100)} className="cel-num s" /> : "—"}</div>
                 </div>
-                <p className="cel-nota">Estimado con la tasa que mostró la cuenta; varía y parte es un bono de campaña. No es una promesa.</p>
+                <p className="cel-nota">Estimado: varía y no es una promesa.</p>
               </section>
             )}
             <div className="cel-btns">
-              <button className="cel-btn" disabled={!hayCambio} onClick={() => { setOperar(true); ver(1); }}>{hayCambio ? `Dejar que Milo prepare el cambio (${usd(d!.usdAhora)})` : "Hoy no hace falta cambiar"}</button>
+              <button className="cel-btn" disabled={!hayCambio || sinSaldo} onClick={() => { setOperar(true); ver(1); }}>{sinSaldo ? "Sin dólares para cambiar" : hayCambio ? `Preparar el cambio (${usd(d!.usdAhora)})` : "Hoy no hace falta cambiar"}</button>
               <button className="cel-btn fantasma" onClick={cerrar}>Ahora no</button>
             </div>
           </div>
@@ -176,11 +205,11 @@ export function SheetMilo({ plan, params, setParams, setOperar, cerrar, pasoInic
               <section className="cel-card morada">
                 <span className="cel-et">Tu tope</span>
                 <h2>¿Pido la cotización de {usd(d.usdAhora)}?</h2>
-                <p>Pasa tu tope de {usd(params.topeUsd)}, así que te pregunto antes. Si dices que sí, pido la cotización; recién ahí la apruebas en Belo.</p>
-                <div className="cel-btns"><button className="cel-btn blanco" onClick={() => setConfirmoTope(true)}>Sí, pide la cotización</button><button className="cel-btn fantasma" style={{ color: "#fff", borderColor: "rgba(255,255,255,.4)" }} onClick={() => ver(0)}>Cambiar el plan</button></div>
+                <p>Pasa tu tope de {usd(params.topeUsd)}. La cotización no mueve plata: aprobarla es en Belo.</p>
+                <div className="cel-btns"><button className="cel-btn blanco" onClick={() => setConfirmoTope(true)}>Sí, pide la cotización</button><button className="cel-btn fantasma" onClick={volverAlPlan}>Cambiar el plan</button></div>
               </section>
             ) : errCot ? (
-              <section className="cel-card alerta"><h3>No pude pedir la cotización</h3><p>{errCot}</p><button className="cel-btn" onClick={nuevaCot}>Intentar de nuevo</button></section>
+              <section className="cel-card alerta"><h3>No pude pedir la cotización</h3><p>{errCot}</p><div className="cel-btns"><button className="cel-btn" onClick={nuevaCot}>Intentar de nuevo</button><button className="cel-btn fantasma" onClick={volverAlPlan}>Cambiar el plan</button></div></section>
             ) : !cot ? (
               <section className="cel-card"><div className="cel-fila" style={{ justifyContent: "flex-start", gap: 12 }}><span className="cel-gira" />Pidiendo la cotización a Belo…</div></section>
             ) : (
@@ -216,7 +245,7 @@ export function SheetMilo({ plan, params, setParams, setOperar, cerrar, pasoInic
                   ) : (
                     <button className="cel-btn" onClick={() => ver(2)}>Ver el recibo explicado</button>
                   )}
-                  <p className="cel-nota">Milo no puede aprobar: la aprobación es tuya, en Belo. El link vence a los 15 minutos y Milo vuelve a cotizar. Si el precio se mueve más de {String(UMBRAL_DERIVA_PCT).replace(".", ",")} % frente a la ficha, Milo se detiene.</p>
+                  <p className="cel-nota">Milo no aprueba: eso es tuyo, en Belo. La ficha vence a los 15 minutos.</p>
                 </section>
               </>
             )}
@@ -232,8 +261,23 @@ export function SheetMilo({ plan, params, setParams, setOperar, cerrar, pasoInic
                   <Num valor={plan.recibo.pesos} formato={cop} className="cel-num" />
                   <div className="cel-fila"><Chip>{usd(plan.recibo.usd)} cambiados</Chip><Chip>{pct(plan.recibo.costoVsTrmPct, 2)} bajo la TRM</Chip></div>
                 </section>
-                <section className="cel-card"><div className="cel-fila"><span className="cel-et">Recibo explicado</span><Chip tono="ambar">Simulado</Chip></div><div className="cel-recibo">{plan.recibo.texto}</div></section>
-                {plan.eventosRecibo.filter((e) => e.tipo === "logro").map((e, i) => <section key={i} className="cel-card ok"><b>{e.mensaje}</b></section>)}
+                <section className="cel-card cel-resumen">
+                  <div className="cel-fila"><span className="cel-et">Lo esencial</span><Chip tono="ambar">{cot?.origen === "mcp" ? "Cotización de Belo" : "Simulado"}</Chip></div>
+                  <div>
+                    <div className="cel-linea"><span>Cambiaste</span><b>{usd(plan.recibo.usd)}</b></div>
+                    <div className="cel-linea"><span>A este precio</span><b>{tasa(plan.recibo.tasaEfectiva)}</b></div>
+                    <div className="cel-linea"><span>Costo frente a la TRM</span><b style={{ color: "var(--c-rojo)" }}>−{cop(plan.recibo.costoVsTrmCop)} ({pct(plan.recibo.costoVsTrmPct, 1)})</b></div>
+                    {plan.recibo.frenteAPeorRuta && plan.recibo.frenteAPeorRuta.diferenciaCop > 0 && (
+                      <div className="cel-linea"><span>Frente a {plan.recibo.frenteAPeorRuta.nombre}</span><b className="ahorro">+{cop(plan.recibo.frenteAPeorRuta.diferenciaCop)}</b></div>
+                    )}
+                    {d && d.plan.impuestosUsd > 0 && <div className="cel-linea"><span>Apartado para impuestos</span><b>{usd(d.plan.impuestosUsd)}</b></div>}
+                    <div className="cel-linea"><span>De este pago te quedan</span><b>{usd(Math.max(0, plan.recibo.usdQueQuedan))}</b></div>
+                  </div>
+                  <details className="cel-detalle">
+                    <summary>Ver el detalle</summary>
+                    <p>{plan.recibo.texto}</p>
+                  </details>
+                </section>
               </>
             ) : <section className="cel-card"><p>No hubo cambio en este plan, así que no hay recibo.</p></section>}
             <button className="cel-btn" onClick={cerrar}>Listo</button>

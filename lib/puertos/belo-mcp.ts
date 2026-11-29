@@ -35,8 +35,16 @@ export interface LectorMcp {
   scopes?(): string[] | null;
 }
 
+/** Lecturas que se pueden repetir sin riesgo: se guardan unos segundos. Cotizar y confirmar nunca. */
+const SOLO_LECTURA = new Set(["belo_get_balances", "belo_list_vaults", "belo_list_transactions", "belo_get_transaction"]);
+const VIDA_CACHE_MS = 5000;
+
 function lectorReal(): LectorMcp {
   let cliente: Promise<Client> | undefined;
+  // Belo responde con error si le llegan varias consultas a la vez (la app pide cuenta, alcancías y movimientos juntas):
+  // se hacen de una en una y las repetidas de los últimos segundos se contestan con lo que ya se leyó.
+  let cola: Promise<unknown> = Promise.resolve();
+  const cache = new Map<string, { hasta: number; valor: Promise<unknown> }>();
   const conectar = () => {
     const token = process.env.BELO_MCP_TOKEN;
     // Un token puesto a mano manda; si no, se usa el login con Belo (belo-oauth.ts).
@@ -52,17 +60,29 @@ function lectorReal(): LectorMcp {
   return {
     scopes: () => (process.env.BELO_MCP_TOKEN ? null : scopesConcedidos()),
     async llamar(herramienta, args = {}) {
-      try {
-        cliente ??= Promise.resolve().then(conectar);
-        const r = await (await cliente).callTool({ name: herramienta, arguments: args });
-        const texto = (r.content as { type: string; text?: string }[] | undefined)?.find((c) => c.type === "text")?.text;
-        if (r.isError) throw new Error("Belo no pudo atender la consulta.");
-        return texto ? JSON.parse(texto) : r.structuredContent;
-      } catch (e) {
-        cliente = undefined; // la próxima vez se vuelve a conectar (token vencido, login nuevo)
-        if (e instanceof UnauthorizedError) throw new NoConectado();
-        throw e;
+      const clave = `${herramienta}:${JSON.stringify(args)}`;
+      const guardada = cache.get(clave);
+      if (SOLO_LECTURA.has(herramienta) && guardada && guardada.hasta > Date.now()) return guardada.valor;
+      const hacer = async () => {
+        try {
+          cliente ??= Promise.resolve().then(conectar);
+          const r = await (await cliente).callTool({ name: herramienta, arguments: args });
+          const texto = (r.content as { type: string; text?: string }[] | undefined)?.find((c) => c.type === "text")?.text;
+          if (r.isError) throw new Error(texto ?? "Belo no pudo atender la consulta.");
+          return texto ? JSON.parse(texto) : r.structuredContent;
+        } catch (e) {
+          cliente = undefined; // la próxima vez se vuelve a conectar (token vencido, login nuevo)
+          if (e instanceof UnauthorizedError) throw new NoConectado();
+          throw e;
+        }
+      };
+      const turno = cola.then(hacer, hacer);
+      cola = turno.catch(() => undefined);
+      if (SOLO_LECTURA.has(herramienta)) {
+        cache.set(clave, { hasta: Date.now() + VIDA_CACHE_MS, valor: turno });
+        turno.catch(() => cache.delete(clave)); // un fallo no se guarda
       }
+      return turno;
     },
   };
 }
