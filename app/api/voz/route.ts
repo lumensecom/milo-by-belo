@@ -42,25 +42,23 @@ export async function GET(peticion: Request) {
 
   // La voz de Milo solo dice lo que la app arma: las cifras cortas se aceptan con su forma y el texto libre pasa por las reglas.
   // Un enlace armado a mano no puede ponerle a Milo palabras que prometen o aconsejan.
+  const invalidos: string[] = [];
   const cifra = (k: string) => {
     const v = params.get(k);
-    return v && /^[\d.,\s$%US−+-]{1,24}$/.test(v) ? v : undefined;
+    if (v === null) return undefined;
+    if (/^[\d.,\s$%US−+-]{1,24}$/.test(v)) return v;
+    invalidos.push(k);
+    return undefined;
   };
   const texto = params.get("texto") ?? undefined;
   if (texto !== undefined && (texto.length > 420 || /https?:|www\.|[<>{}]/.test(texto) || !revisarTexto(texto).ok)) {
     return Response.json({ error: "Ese texto no lo dice Milo." }, { status: 400 });
   }
+  const datosCifras = { usd: cifra("usd"), pesos: cifra("pesos"), tasa: cifra("tasa"), frenteTrm: cifra("frenteTrm"), tope: cifra("tope"), cifra: cifra("cifra") };
+  if (invalidos.length) return Response.json({ error: "Esos datos no son cifras." }, { status: 400 });
   if (!permitir(`voz:${dirDe(peticion)}`, 30)) return new Response(null, { status: 429, headers: { "Retry-After": "30" } });
 
-  const datos: DatosVoz = {
-    usd: cifra("usd"),
-    pesos: cifra("pesos"),
-    tasa: cifra("tasa"),
-    frenteTrm: cifra("frenteTrm"),
-    tope: cifra("tope"),
-    cifra: cifra("cifra"),
-    texto,
-  };
+  const datos: DatosVoz = { ...datosCifras, texto };
 
   const clip = await sintetizar(momento, datos);
   // Sin llave o con Sol caído: 204 y la app se queda solo con el texto.

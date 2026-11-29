@@ -55,3 +55,10 @@ test("La hora del recibo es la de Colombia, no la del servidor", () => {
   assert.equal(hora("2026-11-29T17:05:00Z"), "12:05 p. m.");
   assert.equal(hora("2026-11-29T05:00:00Z"), "12:00 a. m.");
 });
+
+import { DIRECCION_TRM_MALA } from "../lib/agente-chat.ts";
+test("El chat no puede decir que Belo paga por encima de la TRM", () => {
+  assert.equal(DIRECCION_TRM_MALA.test("el costo son 41 599 pesos por encima de la TRM oficial"), true);
+  assert.equal(DIRECCION_TRM_MALA.test("Frente a la TRM de $3.498,46 el costo es 1,64 %, menos de lo que pasaría con la TRM."), false);
+  assert.equal(DIRECCION_TRM_MALA.test("El dólar está 5,7 % por encima de su promedio de 20 días."), false);
+});

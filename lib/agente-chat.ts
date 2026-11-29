@@ -92,6 +92,9 @@ export interface TurnoChat {
  * Milo responde con el modelo. Si algo falla, cae en `responder` (palabras clave) y nadie se entera.
  * Solo para el servidor: usa la llave del entorno.
  */
+/** «Por encima de la TRM» dicho del precio de Belo. */
+export const DIRECCION_TRM_MALA = /(?:por encima|superior|m[aá]s alto|sobre)[^.]{0,30}\bTRM/i;
+
 export async function responderConModelo(entrada: string, c: ContextoChat, antes: TurnoChat[] = []): Promise<Respuesta> {
   const { conversar } = await import("./milo-chat.ts");
   const respaldo = responder(entrada, c);
@@ -113,6 +116,8 @@ export async function responderConModelo(entrada: string, c: ContextoChat, antes
   if (cifrasSinRespaldo(salida.dice, fuentes).length > 0) {
     return { texto: "Esa cuenta no la hago de cabeza. Armo el plan con ese monto y te muestro la cifra exacta.", accion: { id: "plan", etiqueta: "Ver el plan" } };
   }
+  // Dirección del precio: Belo paga por debajo de la TRM, siempre. Decir que está «por encima» es un error que engaña.
+  if (DIRECCION_TRM_MALA.test(salida.dice)) return respaldo;
   // Reglas 8, 9 y 10: el chat pasa por el mismo filtro que los agentes.
   if (!revisarTexto(salida.dice).ok) return respaldo;
   // La acción la sigue eligiendo el código: el botón lleva a una pantalla real, y eso no se improvisa.
