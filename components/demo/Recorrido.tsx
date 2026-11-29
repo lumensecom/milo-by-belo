@@ -294,7 +294,7 @@ export function Recorrido() {
                 </div>
               )}
               <div className="acciones">
-                <button className="boton" onClick={() => { setOperar(true); setPaso(3); }} disabled={!hayCambio}>{hayCambio ? `Dejar que Milo prepare el cambio (hasta ${usd(params.topeUsd)} sin preguntar)` : "Hoy no hace falta cambiar"}</button>
+                <button className="boton" onClick={() => { setOperar(true); setPaso(3); }} disabled={!hayCambio}>{hayCambio ? `Dejar que Milo prepare el cambio (tú lo apruebas en Belo)` : "Hoy no hace falta cambiar"}</button>
                 <button className="boton fantasma" onClick={() => setPaso(1)}>Atrás</button>
               </div>
             </>
@@ -313,7 +313,7 @@ export function Recorrido() {
                 <div className="card morada">
                   <div className="etiqueta">Regla 6 · tu tope</div>
                   <h3>¿Pido la cotización de {usd(d.usdAhora)}?</h3>
-                  <p>Pasa tu tope de {usd(params.topeUsd)} sin preguntar. Si dices que sí, pido la cotización; recién ahí la apruebas en Belo.</p>
+                  <p>Pasa tu tope de {usd(params.topeUsd)}, así que te pregunto antes. Si dices que sí, pido la cotización; recién ahí la apruebas en Belo.</p>
                   <div className="acciones"><button className="boton" onClick={() => setConfirmoTope(true)}>Sí, pide la cotización</button><button className="boton fantasma" onClick={() => setPaso(2)}>Cambiar el plan</button></div>
                 </div>
               ) : (

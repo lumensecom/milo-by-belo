@@ -33,8 +33,12 @@ export interface ResultadoOrquestacion {
   resumen: string;
 }
 
-/** R8 y R9: nunca prometer el mejor día, una subida o bajada segura, ni rendimiento garantizado. */
-export const PROHIBIDO = /mejor d[ií]a|garantiz|asegurad[oa]|seguro que (suba|baje|sube|baja)|va a (subir|bajar)|subir[aá]\b|bajar[aá]\b|sin riesgo|rendimiento (fijo|seguro)/i;
+/**
+ * R8 y R9: nunca prometer el mejor día, una subida o bajada segura, ni rendimiento garantizado.
+ * Las negaciones honestas («No es seguro que suba», «no te garantizo») sí pasan: son justo la aclaración que pedimos.
+ */
+export const PROHIBIDO =
+  /mejor d[ií]a|(?<!no (?:te |les |se |lo )?)garantiz|(?<!no (?:está |esta )?)asegurad[oa]|(?<!no es )seguro que (?:suba|baje|sube|baja)|(?:sube|baja|subir[aá]|bajar[aá]) seguro|seguro (?:sube|baja|subir[aá]|bajar[aá])|mañana (?:sube|baja|subir[aá]|bajar[aá]|va a)|va a (?:subir|bajar)|(?<!(?:si|no sé si|nadie sabe si) )subir[aá](?![a-záéíóúñ])|(?<!(?:si|no sé si|nadie sabe si) )bajar[aá](?![a-záéíóúñ])|sin riesgo|rendimiento (?:fijo|seguro)/i;
 
 export interface VeredictoRegla {
   ok: boolean;

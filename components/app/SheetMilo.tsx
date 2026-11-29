@@ -87,10 +87,14 @@ export function SheetMilo({ plan, params, setParams, setOperar, cerrar }: Props)
     setErrAprob(null);
     try {
       const r = await fetch("/api/confirmar", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: cot.id }) });
-      if (!r.ok) throw new Error((await r.json()).error ?? "No pude dejar la operación en Belo.");
+      const enviada = await r.json();
+      if (!r.ok) throw new Error(enviada.error ?? "No pude dejar la operación en Belo.");
+      if (enviada.estado === "vencida") throw new Error("La cotización venció. Pide una nueva.");
+      // La operación se sigue con el id que devuelve Belo (puede ser distinto al de la cotización).
+      const idOperacion: string = enviada.id ?? cot.id;
       for (let i = 0; i < 90; i++) {
         await new Promise((ok) => setTimeout(ok, 800));
-        const s = await (await fetch(`/api/confirmar?id=${encodeURIComponent(cot.id)}`)).json();
+        const s = await (await fetch(`/api/confirmar?id=${encodeURIComponent(idOperacion)}`)).json();
         if (s.estado === "exitosa") { setFase("aprobado"); return; }
         if (s.estado === "fallida" || s.estado === "vencida") throw new Error("Belo no aprobó la operación.");
       }
@@ -168,7 +172,7 @@ export function SheetMilo({ plan, params, setParams, setOperar, cerrar }: Props)
               <section className="cel-card morada">
                 <span className="cel-et">Regla 6 · tu tope</span>
                 <h2>¿Pido la cotización de {usd(d.usdAhora)}?</h2>
-                <p>Pasa tu tope de {usd(params.topeUsd)} sin preguntar. Si dices que sí, pido la cotización; recién ahí la apruebas en Belo.</p>
+                <p>Pasa tu tope de {usd(params.topeUsd)}, así que te pregunto antes. Si dices que sí, pido la cotización; recién ahí la apruebas en Belo.</p>
                 <div className="cel-btns"><button className="cel-btn blanco" onClick={() => setConfirmoTope(true)}>Sí, pide la cotización</button><button className="cel-btn fantasma" style={{ color: "#fff", borderColor: "rgba(255,255,255,.4)" }} onClick={() => ver(0)}>Cambiar el plan</button></div>
               </section>
             ) : errCot ? (

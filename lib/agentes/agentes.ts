@@ -34,13 +34,18 @@ export const gastos: Agente = {
   ejecutar: (c) => {
     const d = c.plan.decision;
     const necesidad = c.params.gastosCop;
+    if (necesidad <= 0) {
+      // Sin gastos no hay nada que cubrir: no se dice «tus gastos de $0 están cubiertos».
+      return [{ agente: "gastos", tipo: "todo-bien", mensaje: `No pusiste gastos para este mes, así que no hace falta pasar nada a pesos.`, cifra: cop(0) }];
+    }
     if (!d.ruta || d.usdAhora <= 0) {
       return [{ agente: "gastos", tipo: "todo-bien", mensaje: `Hoy no hace falta cambiar: tus gastos del mes de ${cop(necesidad)} ya están cubiertos.`, cifra: cop(necesidad) }];
     }
     const pesos = d.ruta.pesos ?? 0;
     const falta = necesidad - pesos;
     if (falta > necesidad * 0.005) {
-      return [{ agente: "gastos", tipo: "alerta", tema: "presupuesto", mensaje: `Lo que llega a pesos no alcanza para tus gastos del mes de ${cop(necesidad)}.`, cifra: `faltan ${cop(falta)}` }];
+      // «Después de este cambio»: la capa de cambio dice cuánto falta ANTES de cambiar; aquí es lo que queda faltando.
+      return [{ agente: "gastos", tipo: "alerta", tema: "presupuesto", mensaje: `Después de este cambio te faltan ${cop(falta)} para tus gastos del mes de ${cop(necesidad)}.`, cifra: `faltan ${cop(falta)}` }];
     }
     return [{ agente: "gastos", tipo: "explica", mensaje: `Con este cambio quedan cubiertos tus gastos del mes de ${cop(necesidad)}.`, cifra: `${cop(pesos)} a pesos` }];
   },

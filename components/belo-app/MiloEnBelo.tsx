@@ -9,6 +9,7 @@ import { Milo } from "@/components/milo/Milo";
 import { useMilo } from "@/components/milo/useMilo";
 import type { EventoMilo } from "@/components/milo/eventos";
 import type { ResultadoPlan } from "@/lib/plan";
+import { ajustar, LIMITES } from "@/lib/limites";
 import { cop, hora, pct, tasa, usd } from "@/agents/decision/src/formato.ts";
 import s from "./belo-app.module.css";
 
@@ -42,10 +43,22 @@ interface ReciboGuardado {
 function leerReglas(): Reglas {
   try {
     const r = JSON.parse(localStorage.getItem(CLAVE) ?? "null");
-    return r ? { ...POR_DEFECTO, ...r } : POR_DEFECTO;
+    return r ? enRango({ ...POR_DEFECTO, ...r }).reglas : POR_DEFECTO;
   } catch {
     return POR_DEFECTO;
   }
+}
+
+/** Deja las reglas en los rangos que acepta el plan (lib/limites.ts) y dice qué se ajustó. */
+function enRango(r: Reglas): { reglas: Reglas; avisos: string[] } {
+  const reglas = { ...r };
+  const avisos: string[] = [];
+  for (const k of Object.keys(LIMITES) as (keyof Reglas)[]) {
+    const a = ajustar(k, r[k], POR_DEFECTO[k]);
+    reglas[k] = a.valor;
+    if (a.aviso) avisos.push(a.aviso.charAt(0).toUpperCase() + a.aviso.slice(1));
+  }
+  return { reglas, avisos };
 }
 function guardarReglas(r: Reglas) {
   try {
@@ -533,6 +546,8 @@ export function MiloEnBelo() {
         <input
           type="number"
           inputMode="numeric"
+          min={LIMITES[k].min}
+          max={LIMITES[k].max}
           value={borrador[k]}
           onChange={(e) => setBorrador({ ...borrador, [k]: Number(e.target.value) })}
           style={{ width: 130, height: 40, borderRadius: 10, border: "1px solid var(--border)", padding: "0 10px", textAlign: "right", fontSize: 16, background: "var(--surface)", color: "var(--text)" }}
@@ -572,11 +587,16 @@ export function MiloEnBelo() {
       <button
         className={s.boton}
         onClick={() => {
-          setReglas(borrador);
-          guardarReglas(borrador);
-          setSaldo({ dolares: borrador.pagoUsd, pesos: 0, impuestos: 0 });
+          // Los mismos rangos que usa el servidor: así el saldo y el plan muestran la misma cifra, y lo ajustado se dice.
+          const { reglas: nuevas, avisos } = enRango(borrador);
+          setBorrador(nuevas);
+          setReglas(nuevas);
+          guardarReglas(nuevas);
+          setSaldo({ dolares: nuevas.pagoUsd, pesos: 0, impuestos: 0 });
           setRepartido(false); // reglas nuevas = un pago nuevo para la simulación
-          void cargar(borrador);
+          void cargar(nuevas).then(() => {
+            if (avisos.length) milo.emitir({ agente: "cambio", tipo: "explica", mensaje: avisos.join(" "), cifra: usd(nuevas.pagoUsd) });
+          });
           irTab("inicio");
         }}
       >
