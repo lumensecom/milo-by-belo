@@ -38,8 +38,8 @@ test("Confirmar: sin memoria del servidor, el estado sale del id (sirve en Verce
 
 test("Entradas: lo que está fuera de rango se ajusta y se dice, nunca en silencio", () => {
   const cero = limpiarConAvisos({ pagoUsd: 0 });
-  assert.equal(cero.params.pagoUsd, 50);
-  assert.match(cero.ajustes.join(" "), /pago mínimo es US\$50/);
+  assert.equal(cero.params.pagoUsd, 1);
+  assert.match(cero.ajustes.join(" "), /pago mínimo es US\$1/);
 
   const texto = limpiarConAvisos({ pagoUsd: "mil" as unknown as number });
   assert.equal(texto.params.pagoUsd, PARAMETROS_POR_DEFECTO.pagoUsd);

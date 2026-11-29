@@ -265,6 +265,13 @@ button.b-moneda { cursor: pointer; }
 .cel-btn { height: 54px; padding: 0 24px; font-weight: 600; font-size: 1rem; letter-spacing: -0.005em; box-shadow: 0 6px 16px -8px rgba(88, 24, 215, 0.55); }
 .cel-btn.suave, .cel-btn.fantasma, .cel-btn.blanco { box-shadow: none; }
 .cel-btn.fantasma { color: #4a4660; border-color: #e3e0ee; background: #fff; }
+/* Sobre fondo morado el botón secundario va transparente con letra blanca: antes quedaba blanco sobre blanco y no se veía. */
+.cel-card.morada .cel-btn.fantasma { background: transparent; color: #fff; border: 1px solid rgba(255, 255, 255, 0.55); }
+.cel-atras { display: inline-flex; align-items: center; gap: 4px; background: transparent; border: 0; color: var(--c-morado); font: inherit; font-weight: 600; padding: 8px 4px; cursor: pointer; min-height: 44px; }
+.cel-resumen .cel-linea b.ahorro { color: #0b8f5f; }
+.cel-detalle { border-top: 1px solid var(--c-line); padding-top: 10px; }
+.cel-detalle summary { cursor: pointer; font-weight: 600; color: var(--c-morado); min-height: 44px; display: flex; align-items: center; }
+.cel-detalle p { white-space: pre-line; margin: 6px 0 0; color: #4a4660; }
 .cel-btn:focus-visible { outline: 3px solid rgba(88, 24, 215, 0.35); outline-offset: 2px; }
 
 .cel-mon-i { width: 46px; height: 46px; border-radius: 14px; background: #f6f5fb; display: grid; place-items: center; flex: 0 0 auto; }

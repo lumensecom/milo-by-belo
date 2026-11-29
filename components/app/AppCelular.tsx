@@ -19,6 +19,8 @@ const POR_DEFECTO: Params = { pagoUsd: 1500, gastosCop: 2_500_000, impuestosPct:
 export function AppCelular() {
   const [tab, setTab] = useState<Tab>("inicio");
   const [hoja, setHoja] = useState(false);
+  /** Enlace para conectar la cuenta real de Belo, cuando el modo real está activo y falta el login. */
+  const [conectar, setConectar] = useState<string | null>(null);
   /** Lo que ya se aprobó: un pago se reparte una vez. Después el saldo lo refleja y el plan no se vuelve a ofrecer. */
   const [hecho, setHecho] = useState<Hecho | null>(null);
   const [panel, setPanel] = useState(false);
@@ -62,7 +64,16 @@ export function AppCelular() {
   }, [params, pedirPlan]);
 
   useEffect(() => {
-    fetch("/api/cuenta").then((r) => r.json()).then((c: CuentaBelo) => { setCuenta(c); setOperar(c.permisos?.operar ?? false); }).catch(() => setError("No pude leer tu cuenta."));
+    fetch("/api/cuenta")
+      .then(async (r) => {
+        const j = await r.json();
+        // Con el MCP real, si falta el login con Belo la ruta responde 401: se muestra el botón para conectar.
+        if (r.status === 401 && j.noConectado) { setConectar(j.conectar); return; }
+        if (!r.ok) throw new Error();
+        setCuenta(j as CuentaBelo);
+        setOperar((j as CuentaBelo).permisos?.operar ?? false);
+      })
+      .catch(() => setError("No pude leer tu cuenta."));
     fetch("/api/historial").then((r) => r.json()).then(setHistorial).catch(() => undefined);
     fetch("/api/tasas").then((r) => (r.ok ? r.json() : null)).then((j) => setTasas(j?.tasas ?? null)).catch(() => undefined);
   }, []);
@@ -96,6 +107,13 @@ export function AppCelular() {
           <div className="cel-pantalla">
             <div className="cel-scroll" ref={scroll}>
               {error && <div className="cel-card alerta" style={{ marginBottom: 14 }}><p>{error}</p></div>}
+              {conectar && (
+                <div className="cel-card" style={{ marginBottom: 14 }}>
+                  <h3>Conecta tu cuenta de Belo</h3>
+                  <p className="cel-nota">Entras con tu cuenta en Belo y eliges qué puede hacer Milo. Empieza solo con «Consultar»: Milo no puede mover dinero.</p>
+                  <a className="cel-btn" href={conectar} style={{ textAlign: "center" }}>Conectar con Belo</a>
+                </div>
+              )}
               {sup && <button className="b-atras" onClick={() => setSup(null)}><Icono n="atras" /> Volver</button>}
               <div key={sup ?? tab} className="cel-enter">
                 {sup === "alcancias" && <Alcancias {...datos} />}
@@ -118,7 +136,7 @@ export function AppCelular() {
 
             {mas && <Mas cerrar={() => setMas(false)} aviso={aviso} abrirPanel={() => setPanel(true)} irA={datos.irA} ver={setSup} />}
             {panel && <PanelMilo plan={plan} cuenta={cuenta} historial={historial} cerrar={() => setPanel(false)} abrirPlan={() => setHoja(true)} irA={datos.irA} ver={setSup} />}
-            {hoja && <SheetMilo pasoInicial={hecho ? 2 : 0} alAprobar={setHecho} plan={plan} params={params} setParams={(f) => setParams(f)} setOperar={setOperar} cerrar={() => setHoja(false)} />}
+            {hoja && <SheetMilo saldoUsd={cuentaVista?.saldos.find((x) => x.moneda === "USDT")?.monto ?? null} pasoInicial={hecho ? 2 : 0} alAprobar={setHecho} plan={plan} params={params} setParams={(f) => setParams(f)} setOperar={setOperar} cerrar={() => setHoja(false)} />}
             {toast && <div className="b-toast" role="status">{toast}</div>}
           </div>
         </div>

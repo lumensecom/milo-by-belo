@@ -10,7 +10,7 @@ export interface Rango {
 }
 
 export const LIMITES = {
-  pagoUsd: { min: 50, max: 20_000, nombre: "el pago", unidad: "usd" },
+  pagoUsd: { min: 1, max: 20_000, nombre: "el pago", unidad: "usd" },
   gastosCop: { min: 0, max: 100_000_000, nombre: "los gastos del mes", unidad: "cop" },
   impuestosPct: { min: 0, max: 60, nombre: "el % para impuestos", unidad: "pct" },
   topeUsd: { min: 0, max: 20_000, nombre: "el tope", unidad: "usd" },

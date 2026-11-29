@@ -1,4 +1,5 @@
 import Groq from "groq-sdk";
+import { dirDe, permitir } from "@/lib/limite-uso";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +15,8 @@ const MAX_BYTES = 25 * 1024 * 1024;
  * en cualquier navegador: Brave, Firefox y Safari incluidos. El audio no se guarda en ningún lado.
  */
 export async function POST(peticion: Request) {
+  // Cada llamada gasta cuota de Whisper: se limita por dirección, igual que el chat y la voz.
+  if (!permitir(`escuchar:${dirDe(peticion)}`, 20)) return Response.json({ texto: "", motivo: "muy-rapido" }, { status: 429, headers: { "Retry-After": "30" } });
   const llave = process.env.GROQ_API_KEY;
   if (!llave) return Response.json({ texto: "", motivo: "sin-oido" }, { status: 503 });
 
