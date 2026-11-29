@@ -1,3 +1,4 @@
+import { dirDe, permitir } from "@/lib/limite-uso";
 import { responderConModelo, type ContextoChat, type TurnoChat } from "@/lib/agente-chat";
 
 export const dynamic = "force-dynamic";
@@ -56,6 +57,9 @@ function limpiarAntes(v: unknown): TurnoChat[] {
  * y responde igual. Las cifras salen del código, nunca del modelo. No mueve dinero ni aprueba nada.
  */
 export async function POST(peticion: Request) {
+  if (!permitir(`chat:${dirDe(peticion)}`, 12)) {
+    return Response.json({ texto: "Vamos muy rápido. Dame unos segundos y vuelve a preguntar." }, { status: 429, headers: { "Retry-After": "30" } });
+  }
   let cuerpo: unknown;
   try {
     cuerpo = await peticion.json();

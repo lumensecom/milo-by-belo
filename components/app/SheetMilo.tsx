@@ -16,6 +16,10 @@ import { Chip, Icono, Num } from "./ui";
 export type Params = { pagoUsd: number; gastosCop: number; impuestosPct: number; topeUsd: number };
 
 interface Props {
+  /** Para abrir directo en el recibo cuando el pago ya se repartió. */
+  pasoInicial?: number;
+  /** Avisa que la persona aprobó, para que el resto de la app lo refleje. */
+  alAprobar?: (hecho: { usd: number; pesos: number; impuestosUsd: number; hora: string }) => void;
   plan: ResultadoPlan | null;
   params: Params;
   setParams: (f: (p: Params) => Params) => void;
@@ -23,8 +27,8 @@ interface Props {
   cerrar: () => void;
 }
 
-export function SheetMilo({ plan, params, setParams, setOperar, cerrar }: Props) {
-  const [paso, setPaso] = useState(0);
+export function SheetMilo({ plan, params, setParams, setOperar, cerrar, pasoInicial = 0, alAprobar }: Props) {
+  const [paso, setPaso] = useState(pasoInicial);
   const [confirmoTope, setConfirmoTope] = useState(false);
   const [cot, setCot] = useState<CotizacionSwap | null>(null);
   const [errCot, setErrCot] = useState<string | null>(null);
@@ -95,7 +99,7 @@ export function SheetMilo({ plan, params, setParams, setOperar, cerrar }: Props)
       for (let i = 0; i < 90; i++) {
         await new Promise((ok) => setTimeout(ok, 800));
         const s = await (await fetch(`/api/confirmar?id=${encodeURIComponent(idOperacion)}`)).json();
-        if (s.estado === "exitosa") { setFase("aprobado"); return; }
+        if (s.estado === "exitosa") { setFase("aprobado"); alAprobar?.({ usd: d?.usdAhora ?? 0, pesos, impuestosUsd: d?.plan.impuestosUsd ?? 0, hora: new Date().toISOString() }); return; }
         if (s.estado === "fallida" || s.estado === "vencida") throw new Error("Belo no aprobó la operación.");
       }
       throw new Error("Se acabó el tiempo esperando tu aprobación en Belo.");
@@ -170,7 +174,7 @@ export function SheetMilo({ plan, params, setParams, setOperar, cerrar }: Props)
           <div key="p1" className="cel-enter">
             {!hayCambio ? <section className="cel-card"><p>{d.explicacion}</p></section> : preguntaTope ? (
               <section className="cel-card morada">
-                <span className="cel-et">Regla 6 · tu tope</span>
+                <span className="cel-et">Tu tope</span>
                 <h2>¿Pido la cotización de {usd(d.usdAhora)}?</h2>
                 <p>Pasa tu tope de {usd(params.topeUsd)}, así que te pregunto antes. Si dices que sí, pido la cotización; recién ahí la apruebas en Belo.</p>
                 <div className="cel-btns"><button className="cel-btn blanco" onClick={() => setConfirmoTope(true)}>Sí, pide la cotización</button><button className="cel-btn fantasma" style={{ color: "#fff", borderColor: "rgba(255,255,255,.4)" }} onClick={() => ver(0)}>Cambiar el plan</button></div>
@@ -183,7 +187,7 @@ export function SheetMilo({ plan, params, setParams, setOperar, cerrar }: Props)
               <>
                 {frenado && (
                   <section className="cel-card alerta">
-                    <span className="cel-et" style={{ color: "var(--c-rojo)" }}>Regla 5 · guardia de deriva</span>
+                    <span className="cel-et" style={{ color: "var(--c-rojo)" }}>Guardia de precio</span>
                     <h3>Milo se detuvo</h3>
                     <p>{deriva.texto}</p>
                     <button className="cel-btn" onClick={verFichaNueva}>Ver la ficha nueva</button>
@@ -197,7 +201,7 @@ export function SheetMilo({ plan, params, setParams, setOperar, cerrar }: Props)
                     <div className="cel-linea"><span>Tasa</span><b>{tasa(tasaMostrada)}</b></div>
                     <div className="cel-linea"><span>Frente a la TRM ({tasa(trm)})</span><b style={{ color: "var(--c-rojo)" }}>−{cop(costo)} ({pct((costo / (d.usdAhora * trm)) * 100, 2)})</b></div>
                     <div className="cel-linea"><span>Sale de</span><b>tu saldo en dólares</b></div>
-                    <div className="cel-linea"><span>El link vence en</span><span className={`cel-cuenta ${link.segundos < 180 ? "poco" : ""}`}>{mm}:{ss}</span></div>
+                    {fase === "aprobado" ? <div className="cel-linea"><span>Estado</span><b>Aprobada</b></div> : <div className="cel-linea"><span>El link vence en</span><span className={`cel-cuenta ${link.segundos < 180 ? "poco" : ""}`}>{mm}:{ss}</span></div>}
                   </div>
                   {errAprob && <p style={{ color: "var(--c-rojo)", fontWeight: 600 }}>{errAprob}</p>}
                   {!link.vigente ? (
@@ -205,14 +209,14 @@ export function SheetMilo({ plan, params, setParams, setOperar, cerrar }: Props)
                   ) : fase === "esperando" ? (
                     <div className="cel-btns">
                       <button className="cel-btn" onClick={aprobar} disabled={frenado}>Aprobar en Belo {cot.origen === "mcp" ? "" : "(simulado)"}</button>
-                      <button className="cel-btn fantasma" onClick={() => setBaja(true)} disabled={baja}>Probar: el precio baja 1 % antes de aprobar</button>
+                      <button className="cel-btn fantasma" onClick={() => setBaja(true)} disabled={baja}>Demo: simular que el precio baja 1 %</button>
                     </div>
                   ) : fase === "aprobando" ? (
                     <div className="cel-fila" style={{ justifyContent: "flex-start", gap: 12 }}><span className="cel-gira" />Esperando tu aprobación en Belo…</div>
                   ) : (
                     <button className="cel-btn" onClick={() => ver(2)}>Ver el recibo explicado</button>
                   )}
-                  <p className="cel-nota">Regla 1: Milo no puede aprobar. Regla 7: el link de Belo vence a los 15 minutos y Milo vuelve a cotizar. Regla 5: umbral de {UMBRAL_DERIVA_PCT} %.</p>
+                  <p className="cel-nota">Milo no puede aprobar: la aprobación es tuya, en Belo. El link vence a los 15 minutos y Milo vuelve a cotizar. Si el precio se mueve más de {String(UMBRAL_DERIVA_PCT).replace(".", ",")} % frente a la ficha, Milo se detiene.</p>
                 </section>
               </>
             )}

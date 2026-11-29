@@ -71,7 +71,7 @@ export function voz(momento: Momento, d: DatosVoz = {}): { dice: string; cifra?:
     case "link-vencido":
       return { dice: "Pasaron los 15 minutos y el link venció. Pido otra cotización." };
     case "aprobado":
-      return { dice: "Aprobado en Belo. Aquí está el recibo, con lo que costó de verdad." };
+      return { dice: "Aprobado. Aquí está el recibo, con el costo frente a la TRM." };
     case "recibo":
       return { dice: "Así quedó el cambio, con su costo frente a la TRM.", cifra: d.cifra };
     case "insight":

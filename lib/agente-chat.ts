@@ -5,6 +5,8 @@
 // manteniendo la firma de `responder`. Regla de estilo: respuestas cortas (una o dos frases), con una cifra y, si ayuda,
 // UN botón de acción. Nunca promete el mejor día ni rendimiento; no da asesoría financiera.
 import { cop, pct, tasa, usd } from "../agents/decision/src/formato.ts";
+import { cifrasSinRespaldo, numerosEn } from "./cifras.ts";
+import { revisarTexto } from "./reglas-texto.ts";
 
 export type AccionId = "plan" | "historial" | "confianza" | "alcancias" | "dinero" | "inicio";
 
@@ -99,7 +101,20 @@ export async function responderConModelo(entrada: string, c: ContextoChat, antes
     { de: "persona" as const, texto: entrada },
   ]);
 
-  if (salida.sinLlave || !salida.dice) return respaldo;
+  if (salida.sinLlave || salida.falla || !salida.dice) return respaldo;
+
+  // Regla 3: toda cifra tiene que venir del código o de lo que la persona escribió; si el modelo calculó algo, no se muestra.
+  const fuentes = [
+    ...numerosEn(salida.fuentes),
+    ...numerosEn(c),
+    ...numerosEn(entrada),
+    ...numerosEn(antes.map((t) => t.texto)),
+  ];
+  if (cifrasSinRespaldo(salida.dice, fuentes).length > 0) {
+    return { texto: "Esa cuenta no la hago de cabeza. Armo el plan con ese monto y te muestro la cifra exacta.", accion: { id: "plan", etiqueta: "Ver el plan" } };
+  }
+  // Reglas 8, 9 y 10: el chat pasa por el mismo filtro que los agentes.
+  if (!revisarTexto(salida.dice).ok) return respaldo;
   // La acción la sigue eligiendo el código: el botón lleva a una pantalla real, y eso no se improvisa.
   return { texto: salida.dice, cifra: respaldo.cifra, accion: respaldo.accion };
 }

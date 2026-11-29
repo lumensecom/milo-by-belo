@@ -2,6 +2,7 @@
 // Requerimientos O1 a O8: docs/agentes/requerimientos.md. Puro: no hace red; el contexto se arma en lib/contexto-agentes.ts.
 import { PRIORIDAD } from "../components/milo/eventos.ts";
 import { AGENTES } from "./agentes/agentes.ts";
+import { PROHIBIDO } from "./reglas-texto.ts";
 import type { Agente, ContextoAgentes, EstadoAgente, EventoMilo, IdAgente, RespuestaAgente } from "./agentes/tipos.ts";
 
 export interface Traza {
@@ -33,12 +34,7 @@ export interface ResultadoOrquestacion {
   resumen: string;
 }
 
-/**
- * R8 y R9: nunca prometer el mejor día, una subida o bajada segura, ni rendimiento garantizado.
- * Las negaciones honestas («No es seguro que suba», «no te garantizo») sí pasan: son justo la aclaración que pedimos.
- */
-export const PROHIBIDO =
-  /mejor d[ií]a|(?<!no (?:te |les |se |lo )?)garantiz|(?<!no (?:está |esta )?)asegurad[oa]|(?<!no es )seguro que (?:suba|baje|sube|baja)|(?:sube|baja|subir[aá]|bajar[aá]) seguro|seguro (?:sube|baja|subir[aá]|bajar[aá])|mañana (?:sube|baja|subir[aá]|bajar[aá]|va a)|va a (?:subir|bajar)|(?<!(?:si|no sé si|nadie sabe si) )subir[aá](?![a-záéíóúñ])|(?<!(?:si|no sé si|nadie sabe si) )bajar[aá](?![a-záéíóúñ])|sin riesgo|rendimiento (?:fijo|seguro)/i;
+export { PROHIBIDO };
 
 export interface VeredictoRegla {
   ok: boolean;

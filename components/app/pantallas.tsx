@@ -23,7 +23,17 @@ export type HistorialDatos = { aviso: string; movimientos: Movimiento[]; insight
 export type Tab = "inicio" | "dinero" | "tarjetas";
 export type Superpuesta = "alcancias" | "historial" | "confianza" | "agentes" | null;
 
+/** Un cambio que la persona ya aprobó en esta sesión. */
+export interface Hecho {
+  usd: number;
+  pesos: number;
+  impuestosUsd: number;
+  hora: string;
+}
+
 export interface Datos {
+  hecho: Hecho | null;
+  reiniciar: () => void;
   plan: ResultadoPlan | null;
   cuenta: CuentaBelo | null;
   historial: HistorialDatos | null;
@@ -59,7 +69,7 @@ function Ocultable({ oculto, children }: { oculto: boolean; children: string }) 
   return <>{oculto ? "••••••" : children}</>;
 }
 
-export function Inicio({ plan, cuenta, historial, tasas, oculto, setOculto, abrirHoja, abrirMas, ver, aviso, operar }: Datos) {
+export function Inicio({ plan, cuenta, historial, tasas, oculto, setOculto, abrirHoja, abrirMas, ver, aviso, operar, hecho, reiniciar }: Datos) {
   const d = plan?.decision ?? null;
   const total = cuenta && plan ? totalCop(cuenta, plan.trm.valor) : 0;
   const primero = historial?.insights[0];
@@ -80,7 +90,21 @@ export function Inicio({ plan, cuenta, historial, tasas, oculto, setOculto, abri
         <p className="cel-nota">{cuenta?.modo === "mcp" ? "Cuenta real de Belo." : "Cuenta de ejemplo: el precio de Belo y la TRM son reales."}</p>
       </section>
 
-      {d && (
+      {hecho && (
+        <section className="cel-card b-paso ok">
+          <div className="cel-aviso">
+            <MiloMini estado="impuestos" />
+            <div style={{ display: "grid", gap: 6 }}>
+              <div className="cel-fila" style={{ justifyContent: "flex-start", gap: 8 }}><h3>Pago repartido</h3><Chip tono="menta">Hecho</Chip></div>
+              <p className="cel-nota">Cambiaste {usd(hecho.usd)} y recibiste {cop(hecho.pesos)}. {usd(hecho.impuestosUsd)} quedaron apartados para impuestos, en dólares. Es una operación simulada.</p>
+            </div>
+          </div>
+          <button className="cel-btn" onClick={abrirHoja}>Ver el recibo</button>
+          <button className="cel-btn fantasma" onClick={reiniciar}>Reiniciar la demo</button>
+        </section>
+      )}
+
+      {d && !hecho && (
         <section className="cel-card b-paso">
           <div className="cel-aviso">
             <MiloMini estado="hablando" />

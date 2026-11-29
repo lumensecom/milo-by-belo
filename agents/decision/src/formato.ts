@@ -22,10 +22,11 @@ export function pct(n: number, decimales = 1): string {
   return n.toLocaleString("es-CO", { minimumFractionDigits: decimales, maximumFractionDigits: decimales }) + "%";
 }
 
+/** Hora de Colombia, no la del servidor: en Vercel el reloj va en UTC y la persona vería «3:21 a. m.» a las 10:21 p. m. */
 export function hora(iso: string): string {
-  const d = new Date(iso);
-  const h = d.getHours();
-  const m = String(d.getMinutes()).padStart(2, "0");
+  const partes = new Intl.DateTimeFormat("en-US", { timeZone: "America/Bogota", hour: "numeric", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(iso));
+  const h = Number(partes.find((p) => p.type === "hour")?.value ?? 0) % 24;
+  const m = partes.find((p) => p.type === "minute")?.value ?? "00";
   const h12 = h % 12 === 0 ? 12 : h % 12;
   return `${h12}:${m} ${h < 12 ? "a. m." : "p. m."}`;
 }

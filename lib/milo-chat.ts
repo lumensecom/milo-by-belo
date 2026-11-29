@@ -35,7 +35,10 @@ CÓMO HABLAS
 - Una cifra en pesos en cada respuesta que la tenga.
 
 LO QUE NUNCA HACES
-- Nunca calculas de cabeza. Si necesitas una cifra, usa una herramienta. Si no la tienes, di que no la sabes.
+- Nunca calculas de cabeza: ni multiplicas, ni sumas, ni sacas intereses. Si necesitas una cifra, usa una herramienta. Si no la tienes, di que no la sabes y ofrece armar el plan con ese monto.
+- Nunca dices que un día, un momento o un precio es «favorable», «ideal» o «el mejor», ni aconsejas esperar o cambiar ya. Describes el precio de hoy y dices que no es seguro lo que pase después.
+- Nunca opinas sobre impuestos (cómo pagar menos, qué declarar) ni sobre comprar o vender activos.
+- Respondes siempre en español.
 - Nunca prometes el mejor día ni que el dólar va a subir o bajar. Describes lo que pasó, con su cifra, y dices que no es seguro.
 - Nunca prometes rendimiento.
 - Nunca das asesoría financiera: informas, comparas y propones. La persona decide.
@@ -105,6 +108,7 @@ async function ejecutar(nombre: string, entrada: Record<string, unknown>): Promi
       precioBelo: r.precioBelo,
       decision: r.decision,
       recibo: r.recibo,
+      ajustes: r.ajustes,
       nota: "La aprobación la da la persona en Belo. Esto no mueve dinero.",
     };
   }
@@ -120,16 +124,19 @@ async function ejecutar(nombre: string, entrada: Record<string, unknown>): Promi
  * Una vuelta de conversación. Devuelve lo que Milo responde.
  * Sin llave configurada devuelve un aviso en texto: la pantalla sigue funcionando.
  */
-export async function conversar(modo: Modo, historia: Mensaje[]): Promise<{ dice: string; sinLlave?: true }> {
+export async function conversar(modo: Modo, historia: Mensaje[]): Promise<{ dice: string; sinLlave?: true; falla?: true; fuentes: unknown[] }> {
+  const fuentes: unknown[] = [];
   const llave = process.env.GROQ_API_KEY;
   if (!llave) {
     return {
       dice: "Todavía no puedo conversar: falta configurar mi voz de respuesta. Mientras tanto, el recorrido de arriba funciona completo.",
       sinLlave: true,
+      fuentes,
     };
   }
 
-  const cliente = new Groq({ apiKey: llave });
+  // Sin reintentos y con límite: el plan gratis se agota rápido y esperar varios segundos peor que responder con lo fijo.
+  const cliente = new Groq({ apiKey: llave, maxRetries: 0, timeout: 8000 });
   const mensajes: Groq.Chat.ChatCompletionMessageParam[] = [
     { role: "system", content: modo === "accion" ? MODO_ACCION : MODO_AYUDA },
     ...historia.map((m) => ({
@@ -153,7 +160,7 @@ export async function conversar(modo: Modo, historia: Mensaje[]): Promise<{ dice
       const usos = salida?.tool_calls ?? [];
 
       if (usos.length === 0) {
-        return { dice: salida?.content?.trim() || "No tengo una respuesta para eso." };
+        return { dice: salida?.content?.trim() || "No tengo una respuesta para eso.", fuentes };
       }
 
       mensajes.push(salida as Groq.Chat.ChatCompletionMessageParam);
@@ -164,18 +171,14 @@ export async function conversar(modo: Modo, historia: Mensaje[]): Promise<{ dice
         } catch {
           // El modelo mandó algo que no es JSON: la función corre con sus valores por defecto.
         }
-        mensajes.push({
-          role: "tool",
-          tool_call_id: u.id,
-          content: JSON.stringify(await ejecutar(u.function.name, entrada)),
-        });
+        const resultado = await ejecutar(u.function.name, entrada);
+        fuentes.push(resultado);
+        mensajes.push({ role: "tool", tool_call_id: u.id, content: JSON.stringify(resultado) });
       }
     }
-    return { dice: "Me enredé buscando esa cifra. ¿La preguntas de otra forma?" };
-  } catch (error: unknown) {
-    // 429 es el límite del plan gratis: conviene decirlo en palabras, no con un número.
-    const status = (error as { status?: number }).status;
-    if (status === 429) return { dice: "Vamos muy rápido. Dame unos segundos y vuelve a preguntar." };
-    return { dice: "No pude responder ahora mismo. El recorrido de arriba sigue funcionando." };
+    return { dice: "Me enredé buscando esa cifra. ¿La preguntas de otra forma?", falla: true, fuentes };
+  } catch {
+    // Límite del plan gratis (429), tiempo agotado o red: quien llama responde con la versión fija.
+    return { dice: "", falla: true, fuentes };
   }
 }
