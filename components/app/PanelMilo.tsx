@@ -4,7 +4,7 @@
 // Hablar (voz), Escribir (chat) u Opciones (botones). Respuestas cortas. Milo (el muñeco) viene de MiloSlot: lo diseña Diego.
 // Las respuestas salen de lib/agente-chat.ts (puerto de Santiago D). El plan del pago sigue en SheetMilo.
 import { useEffect, useRef, useState } from "react";
-import { responder, SUGERENCIAS, type AccionId, type ContextoChat, type Respuesta } from "@/lib/agente-chat";
+import { NO_ENTENDI, responder, SIN_MODELO, SUGERENCIAS, type AccionId, type ContextoChat, type Respuesta } from "@/lib/agente-chat";
 import type { EventoOrquestado } from "@/lib/orquestador";
 import { POR_QUE_NO_OIGO, useEscucha } from "@/components/milo/useEscucha";
 import type { ResultadoPlan } from "@/lib/plan";
@@ -361,18 +361,23 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
     if (pideCotizar(limpio)) return cotizarPorCodigo(limpio, enVoz, mia);
     // Preguntar por el futuro tampoco es una conversación: lo dice el código, con la prueba del modelo a la vista. El modelo de lenguaje no opina.
     if (visualPedido(limpio) === "prediccion") return predecirPorCodigo(limpio, enVoz, mia);
-    const rapida = responder(limpio, ctx);
+    const respuestaRapida = responder(limpio, ctx);
+    // Si ninguna palabra clave encaja, eso no es una respuesta: mostrarlo parece que Milo solo entiende opciones, y el modelo conversa libre.
+    // Se espera al modelo con «escribiendo…»; si no contesta, se dice la verdad (SIN_MODELO) y no un «no te entendí».
+    const generica = respuestaRapida.texto === NO_ENTENDI;
+    const rapida: RespuestaVisual = generica ? { texto: SIN_MODELO } : respuestaRapida;
+    const mostrarRapida = !enVoz && !generica;
     const antes = mensajes.map((m) => ({ de: m.de, texto: m.texto }));
 
     // Por escrito, la respuesta por palabras clave sale al instante y la del modelo la reemplaza.
     // Hablando NO: si se mostrara, se oirían las dos encima. Milo dice una sola cosa.
     setMensajes((m) =>
-      enVoz
-        ? [...m, { de: "yo", texto: limpio }]
-        : [...m, { de: "yo", texto: limpio }, { de: "milo", texto: rapida.texto, cifra: rapida.cifra, accion: rapida.accion }],
+      mostrarRapida
+        ? [...m, { de: "yo", texto: limpio }, { de: "milo", texto: rapida.texto, cifra: rapida.cifra, accion: rapida.accion }]
+        : [...m, { de: "yo", texto: limpio }],
     );
     if (!enVoz) {
-      setUltima(rapida);
+      if (mostrarRapida) setUltima(rapida);
       setModo("escribir");
     }
 
@@ -396,7 +401,7 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
           r = data;
           const suyo = { de: "milo" as const, texto: data.texto, cifra: data.cifra, accion: data.accion };
           // Por escrito reemplaza la rápida; hablando se agrega, porque no se mostró ninguna.
-          setMensajes((m) => (enVoz ? [...m, suyo] : m.map((x, i) => (i === m.length - 1 ? suyo : x))));
+          setMensajes((m) => (mostrarRapida ? m.map((x, i) => (i === m.length - 1 ? suyo : x)) : [...m, suyo]));
           setUltima(data);
         }
       }
@@ -409,7 +414,7 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
 
     const visual = await visualP;
     if (mia !== sesion.current) return;
-    const sinModelo = enVoz && r === rapida;
+    const sinModelo = !mostrarRapida && r === rapida;
     // Por escrito o con el modelo ya mostrado, la gráfica se cuelga del último mensaje de Milo.
     if (visual && !sinModelo) setMensajes((m) => m.map((x, i) => (i === m.length - 1 && x.de === "milo" ? { ...x, visual } : x)));
     if (visual) setUltima((u) => (u ? { ...u, visual } : u));
@@ -634,6 +639,9 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
                 {m.accion && <button className="p-accion" onClick={() => ejecutar(m.accion!.id)}>{m.accion.etiqueta} <Icono n="flecha" tam={16} /></button>}
               </div>
             ))}
+            {pensando && (
+              <div className="p-burb mia p-escribiendo" role="status" aria-label="Milo está escribiendo"><i /><i /><i /></div>
+            )}
             <div ref={fin} />
           </div>
           <div className="p-sug">{SUGERENCIAS.map((s) => <button key={s} onClick={() => preguntar(s)}>{s}</button>)}</div>

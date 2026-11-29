@@ -35,6 +35,13 @@ export interface ContextoChat {
 
 const norm = (t: string) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
+/**
+ * Lo que dice `responder` cuando ninguna palabra clave encaja. NO es una respuesta: el panel no la muestra como tal (parecería que Milo solo
+ * entiende opciones), y espera al modelo, que conversa libre. Si el modelo no contesta, se dice `SIN_MODELO`, que es la verdad.
+ */
+export const NO_ENTENDI = "No te entendí del todo. Prueba con una de estas opciones.";
+export const SIN_MODELO = "Ahora no te puedo responder eso. Prueba con una de estas opciones.";
+
 export const SUGERENCIAS = ["Plan del pago", "¿Cuánto me llega?", "Impuestos", "Mis cambios", "Garantías"];
 
 export function responder(entrada: string, c: ContextoChat): Respuesta {
@@ -81,7 +88,7 @@ export function responder(entrada: string, c: ContextoChat): Respuesta {
   if (/hola|buenas|ayuda|que puedes|que haces/.test(t)) {
     return { texto: "Puedo armar el plan de tu pago, mostrarte lo que cuesta cada cambio y cuidar tus reglas." };
   }
-  return { texto: "No te entendí del todo. Prueba con una de estas opciones." };
+  return { texto: NO_ENTENDI };
 }
 
 // ─── El agente real (Santiago D) ────────────────────────────────────────────
