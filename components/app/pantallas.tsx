@@ -111,7 +111,7 @@ export function Inicio({ plan, cuenta, historial, tasas, oculto, setOculto, abri
       {d && !hecho && (
         <section className="cel-card b-paso">
           <div className="cel-aviso">
-            <MiloMini estado="hablando" />
+            <MiloMini estado="tu-manejas" />
             <div style={{ display: "grid", gap: 6 }}>
               <div className="cel-fila" style={{ justifyContent: "flex-start", gap: 8 }}><h3>Milo preparó el plan de tu pago</h3><Chip tono="morado">Nuevo</Chip></div>
               <p className="cel-nota">Llegó un pago de {usd(d.plan.pagoUsd)}. {usd(d.plan.aPesosUsd)} a pesos, {usd(d.plan.impuestosUsd)} para impuestos y {usd(d.plan.libresUsd)} libres.</p>

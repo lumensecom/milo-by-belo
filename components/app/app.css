@@ -316,7 +316,8 @@ button.b-moneda { cursor: pointer; }
 .p-hilo { flex: 1; overflow-y: auto; padding: 0 18px 8px; display: flex; flex-direction: column; gap: 10px; scrollbar-width: none; }
 .p-hilo::-webkit-scrollbar { display: none; }
 .p-cabeza { display: flex; align-items: center; gap: 8px; color: #6e6a80; font-size: 0.82rem; }
-.p-cabeza .cel-mini { position: relative; width: 64px; height: 76px; overflow: hidden; flex: 0 0 auto; } .p-cabeza .cel-mini .milo { position: absolute; left: 50%; bottom: -28px; transform: translateX(-50%); }
+/* Milo mide 96 x 152 y la rana ocupa de y 40 a 141. La caja deja ver la cabeza y el pecho completos (y 34 a 118) y el ancho es el de Milo, para no cortar los brazos. */
+.p-cabeza .cel-mini { position: relative; width: 96px; height: 84px; overflow: hidden; flex: 0 0 auto; } .p-cabeza .cel-mini .milo { position: absolute; left: 50%; bottom: -34px; transform: translateX(-50%); }
 .p-burb { max-width: 86%; padding: 12px 14px; border-radius: 20px; display: grid; gap: 6px; animation: cel-entra 0.3s both; }
 .p-burb p { line-height: 1.35; }
 .p-burb.yo { align-self: flex-end; background: var(--c-morado); color: #fff; border-bottom-right-radius: 6px; }

@@ -15,6 +15,9 @@ import { VisualMilo } from "./VisualMilo";
 import { preguntaDeMonto, esConfirmacion, esNegacion, mensajeConfirmada, mensajeCotizacion, mensajeFinal, montoACotizar, pideCotizar, PREGUNTA_MONTO, TEXTO_CANCELADA, TEXTO_SIN_NOTICIA, TEXTO_VENCIDA } from "@/lib/cotizacion-chat";
 import type { HistorialDatos, Superpuesta, Tab } from "./pantallas";
 import { MiloMini, MiloZona } from "./MiloSlot";
+import { useMiloVariado } from "./useMiloVariado";
+import type { EstadoMilo } from "@/components/milo/Milo";
+import { caraPorTema, REPERTORIO_CHAT, REPERTORIO_MENU, STICKER_OPCION } from "@/lib/milo-cara";
 import { Ico, type NombreIco } from "./iconos";
 import { Icono } from "./ui";
 
@@ -433,6 +436,15 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
 
   /** Lo más urgente que encontraron los agentes. El orquestador ya los ordenó por prioridad. */
   const loPrimero = hallazgos?.[0] ?? null;
+  // Milo no se queda en una sola cara: en el menú reacciona a la opción que se señala, y en la voz y el chat sigue el tema de lo que dice.
+  const [opcion, setOpcion] = useState<string | null>(null);
+  const caraMenu = useMiloVariado("idle", REPERTORIO_MENU, modo === "opciones" && !opcion);
+  const textoDeMilo = ultima?.texto ?? mensajes.findLast((m) => m.de === "milo")?.texto ?? "";
+  const caraChat = useMiloVariado(caraPorTema(textoDeMilo) ?? "idle", REPERTORIO_CHAT, modo === "escribir" && !caraPorTema(textoDeMilo));
+  const caraEvento: EstadoMilo | null = loPrimero?.tipo === "alerta" ? "alerta" : loPrimero?.tipo === "oportunidad" ? "hoy-conviene" : loPrimero?.tipo === "dia-raro" ? "mejor-espera" : null;
+  const baseVoz: EstadoMilo = escuchando ? "tu-manejas" : pensando || oido.transcribiendo ? "pensando" : caraEvento ?? (hablando ? caraPorTema(textoDeMilo) ?? "hablando" : "idle");
+  const caraVoz = useMiloVariado(baseVoz, REPERTORIO_MENU, modo === "hablar" && baseVoz === "idle");
+  const vozEsRelleno = !escuchando && !pensando && !oido.transcribiendo && !caraEvento;
 
   // Se cargan al abrir el panel: si se pidieran recién cuando hacen falta, el «mmm» llegaría tarde.
   useEffect(() => {
@@ -617,10 +629,18 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
 
       {modo === "opciones" && (
         <div className="cel-hoja-cuerpo">
-          <h2 className="p-t">¿Qué quieres hacer?</h2>
+          <MiloZona
+            vertical
+            ancho={150}
+            estado={opcion ? STICKER_OPCION[opcion].cara : caraMenu}
+            sticker={opcion ? STICKER_OPCION[opcion].sticker : undefined}
+            sinSticker={!opcion}
+            quien="Milo"
+            dice="¿Qué quieres hacer? Yo propongo y tú apruebas en Belo."
+          />
           <div className="p-grid">
             {OPCIONES.map((o) => (
-              <button key={o.t} className="p-opc" onClick={() => preguntar(o.q)}><Ico n={o.ico} tam={46} /><span>{o.t}</span></button>
+              <button key={o.t} className="p-opc" onClick={() => preguntar(o.q)} onPointerEnter={() => setOpcion(o.t)} onPointerLeave={() => setOpcion(null)} onFocus={() => setOpcion(o.t)} onBlur={() => setOpcion(null)}><Ico n={o.ico} tam={46} /><span>{o.t}</span></button>
             ))}
           </div>
         </div>
@@ -629,7 +649,7 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
       {modo === "escribir" && (
         <div className="p-chat">
           <div className="p-hilo">
-            <div className="p-cabeza"><MiloMini estado="hablando" /><span>Milo responde corto. Todo lo que mueve plata lo apruebas tú en Belo.</span></div>
+            <div className="p-cabeza"><MiloMini estado={caraChat} /><span>Milo responde corto. Todo lo que mueve plata lo apruebas tú en Belo.</span></div>
             {mensajes.length === 0 && <p className="b-gris" style={{ textAlign: "center" }}>Escribe o toca una sugerencia.</p>}
             {mensajes.map((m, i) => (
               <div key={i} className={`p-burb ${m.de === "yo" ? "yo" : "mia"}${m.visual ? " con-visual" : ""}`}>
@@ -658,17 +678,8 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
           <MiloZona
             vertical
             ancho={190}
-            estado={
-              escuchando
-                ? "tu-manejas"
-                : pensando || oido.transcribiendo
-                  ? "pensando"
-                  : loPrimero?.tipo === "alerta"
-                    ? "alerta"
-                    : loPrimero?.tipo === "oportunidad"
-                      ? "hoy-conviene"
-                      : "hablando"
-            }
+            estado={caraVoz}
+            sinSticker={vozEsRelleno}
             quien="Milo"
             dice={ultima?.texto ?? mensajes.findLast((m) => m.de === "milo")?.texto ?? "…"}
           />

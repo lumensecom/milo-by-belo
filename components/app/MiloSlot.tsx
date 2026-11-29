@@ -27,6 +27,7 @@ export function MiloZona({
   cifra,
   ancho = 128,
   vertical = false,
+  sinSticker = false,
 }: PropsMilo & {
   quien?: string;
   dice: string;
@@ -35,10 +36,12 @@ export function MiloZona({
   ancho?: number;
   /** Milo arriba y la burbuja debajo, en vez de lado a lado. */
   vertical?: boolean;
+  /** Sin sticker: para las caras de relleno, que no deben afirmar nada. */
+  sinSticker?: boolean;
 }) {
   return (
     <div className={`cel-milo-zona${vertical ? " vertical" : ""}`}>
-      <Milo estado={estado} ancho={ancho} texto={sticker} />
+      <Milo estado={estado} ancho={ancho} texto={sticker} sinSticker={sinSticker} />
       <div className="cel-burbuja" aria-live="polite">
         <div className="q">{quien}</div>
         <div>{dice}</div>
@@ -51,7 +54,8 @@ export function MiloZona({
 export function MiloMini({ estado = "idle" }: Partial<PropsMilo>) {
   return (
     <div className="cel-mini" aria-hidden>
-      <Milo estado={estado} ancho={96} />
+      {/* El cuadro recorta a Milo por abajo, que es donde va el sticker: ahi el texto saldría cortado. La tarjeta ya dice lo mismo. */}
+      <Milo estado={estado} ancho={96} sinSticker />
     </div>
   );
 }

@@ -120,7 +120,7 @@ export function Recorrido() {
   let sticker: [string, string] | undefined;
   if (error) { estado = "alerta"; dice = error; }
   else if (paso === 1 && plan && frenteTrm != null && pb) {
-    estado = d?.aviso?.sentido === "alto" ? "hoy-conviene" : "hablando"; quien = NOMBRE_AGENTE.cambio;
+    estado = d?.aviso?.sentido === "alto" ? "hoy-conviene" : d?.aviso?.sentido === "bajo" ? "mejor-espera" : "hablando"; quien = NOMBRE_AGENTE.cambio;
     dice = `Belo te paga ${tasa(pb.compra)} por cada dólar digital. Eso es ${pct(frenteTrm, 2)} menos que la TRM de hoy.`;
     if (hayCambio) cifra = `${cop(ruta!.costoVsTrmCop ?? 0)} menos por ${usd(d!.usdAhora)}`;
   } else if (paso === 2 && d) {

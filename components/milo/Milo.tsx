@@ -29,13 +29,15 @@ type Props = {
   ancho?: number;
   /** Cambia el texto del sticker de la reacción (dos líneas). */
   texto?: [string, string];
+  /** Sin sticker: para cuando Milo va recortado en un cuadro chico y el texto quedaría cortado. */
+  sinSticker?: boolean;
   /** Carpeta de los clips. Por defecto /milo/. */
   base?: string;
   onTocar?: () => void;
   className?: string;
 };
 
-export function Milo({ estado, ancho = 220, texto, base = "/milo/", onTocar, className }: Props) {
+export function Milo({ estado, ancho = 220, texto, sinSticker = false, base = "/milo/", onTocar, className }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const player = useRef<MiloPlayer | null>(null);
   const [fase, setFase] = useState({ estado: "idle", fase: "listo" });
@@ -55,7 +57,7 @@ export function Milo({ estado, ancho = 220, texto, base = "/milo/", onTocar, cla
 
   const def = ESTADOS[fase.estado as EstadoMilo];
   const lineas = def && "texto" in def ? (texto ?? def.texto) : null;
-  const mostrarSticker = lineas && fase.fase === "listo" && fase.estado === estado;
+  const mostrarSticker = !sinSticker && lineas && fase.fase === "listo" && fase.estado === estado;
 
   return (
     <div
