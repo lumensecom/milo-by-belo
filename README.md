@@ -65,8 +65,11 @@ Detalle en [docs/arquitectura.md](docs/arquitectura.md).
 | Capa de decisión, recibo, plan del pago | **Real**: código con pruebas |
 | Guardia de deriva, tope y vencimiento del link | **Real**: código con pruebas |
 | Aprobación en Belo | **Simulada** en la web. Con el MCP real la pone Belo (link y código por correo) |
-| Historial | **De ejemplo**: montos inventados; TRM de cada fecha y la cuenta, reales |
-| Conexión al MCP de Belo | **Solo en local**: una app web desplegada no puede conectarse (ver [docs/belo/referencia_belo-mcp.md](docs/belo/referencia_belo-mcp.md)) |
+| Historial en la web | **De ejemplo**: montos inventados; TRM de cada fecha y la cuenta, reales |
+| MCP de Belo en local (`BELO_MODO=mcp`) | **Real**: login OAuth de solo lectura, saldos, movimientos, cotización y aprobación por la app de Belo (ver más abajo) |
+| Historial con el MCP real | **Real**: tus cambios reales con su costo frente a la TRM de ese día |
+| Conexión del MCP en la web desplegada | **No se puede**: Belo solo acepta volver a `localhost` (ver [docs/belo/referencia_belo-mcp.md](docs/belo/referencia_belo-mcp.md)) |
+| Predicción de la tasa | **Apagada a propósito**: no le gana a la línea base (ver más abajo) |
 
 ## Estructura del repositorio
 
@@ -74,7 +77,9 @@ Detalle en [docs/arquitectura.md](docs/arquitectura.md).
 app/                  Aplicación web (Next.js, App Router): / app de celular, /recorrido guía de 7 pasos, /app vista de Carlos
   api/plan/           Función: plan del pago con las cifras de hoy
   api/precio/         Función: precio de Belo frente a la TRM
-  api/historial/      Función: movimientos e insights de ejemplo
+  api/historial/      Función: cambios con su costo frente a la TRM (reales con el MCP; de ejemplo si no)
+  api/belo/           Login con Belo (OAuth), estado y desconexión: solo en local
+  api/chat, voz, escuchar/  El chat con modelo, la voz de Milo y el micrófono (Whisper)
   api/cuenta, cotizar, confirmar/  Funciones que usan el puerto de Belo (simulado o MCP real)
   api/trm, prediccion/  Historial de la TRM y banco de pruebas del modelo
 components/
@@ -82,7 +87,7 @@ components/
   milo/               Milo, la mascota animada (Diego) y su contrato de eventos
   demo/               El recorrido de siete pasos
 lib/                  Reglas, historial, TRM y plan (lógica del producto)
-  puertos/            PuertoBelo: simulado y esqueleto del MCP real (Santiago D)
+  puertos/            PuertoBelo: simulado y MCP real con login OAuth (belo-mcp.ts, belo-oauth.ts)
   prediccion/         Banco de pruebas y regresión de ejemplo (Santiago B)
   milo-voz.ts         Banco de frases de Milo (Diego y Santiago D)
 agents/decision/      Capa que decide y explica (Carlos): código, pruebas, MCP «milo» y skill
@@ -100,14 +105,33 @@ Requisitos: Node 22.18 o superior.
 ```bash
 npm install
 npm run dev        # http://localhost:3000
-npm test           # 46 pruebas
+npm test           # 107 pruebas
 npm run typecheck
 npm run build
 ```
 
-No hace falta ninguna llave: el precio de Belo y la TRM son públicos.
+Para la demo básica no hace falta ninguna llave: el precio de Belo y la TRM son públicos. Sin llaves, el chat de Milo responde con una versión por palabras clave y la voz no suena. Para que usen el modelo y la voz, copia `.env.example` a `.env.local` y llena las dos llaves (el archivo no se sube a git):
 
-### Usar el agente con el MCP real de Belo (local)
+| Variable | Para qué | Dónde se consigue |
+| --- | --- | --- |
+| `GROQ_API_KEY` | El chat y el micrófono (modelo y Whisper) | [console.groq.com](https://console.groq.com), plan gratis |
+| `SOL_API_KEY` | La voz de Milo | [buildsol.ai](https://buildsol.ai) |
+
+### La cuenta real de Belo (solo en tu computador)
+
+Con una cuenta de Belo dada de alta para la hackathon, la app lee tu cuenta real por el MCP de Belo. Milo **pide** la aprobación y la persona **aprueba en la app de Belo** con su código: Milo no puede aprobar.
+
+```bash
+BELO_MODO=mcp npm run dev
+# abre http://localhost:3000/api/belo/conectar e inicia sesión con tu cuenta de Belo
+```
+
+- El login pide solo permisos de **lectura**. Para cotizar y pedir aprobación hay que sumar el de convertir: `BELO_SCOPES="account:read … swaps:execute"` (la lista completa está en [.env.example](.env.example)).
+- El token queda en `.belo-oauth.json`, fuera de git y con permisos 600. `POST /api/belo/desconectar` lo borra.
+- La cotización real de Belo dura alrededor de **1 minuto**; la aprobación, hasta unos 15.
+- Medición hecha con la cuenta real: el precio de la cotización coincide con la API pública de Belo en compra y en venta. Venta de USDT: **1,64 % bajo la TRM**; compra: **0,60 % sobre la TRM**. Detalle y límites en [docs/belo/medicion-cotizacion-real.md](docs/belo/medicion-cotizacion-real.md).
+
+### Usar el agente con el MCP real de Belo desde Claude (local)
 
 La carpeta [agents/decision](agents/decision/README.md) trae el servidor MCP «milo» y una skill para Claude que opera de punta a punta con tu cuenta de Belo (con montos chicos y tu aprobación). Requiere que Belo haya dado de alta tu correo. Ver [docs/belo/referencia_belo-mcp.md](docs/belo/referencia_belo-mcp.md).
 
@@ -134,13 +158,14 @@ La lista, su porqué y cuánto cumple cada una está en [docs/producto/decision_
 
 ## Despliegue
 
-La app corre en Vercel: https://milo-by-belo.vercel.app. Las funciones de `app/api` se ejecutan en el servidor y no necesitan variables de entorno.
+La app corre en Vercel: https://milo-by-belo.vercel.app. Las funciones de `app/api` se ejecutan en el servidor. Para el chat y la voz necesitan `GROQ_API_KEY` y `SOL_API_KEY` como variables de entorno del proyecto; sin ellas la app funciona igual, con el chat de reserva y sin voz.
 
 ## Límites y avisos
 
 - Milo no es un banco ni un asesor financiero. Belo informa que es una plataforma de activos digitales que opera desde el exterior y que no es una entidad del sistema financiero regulado de Colombia.
 - Los rendimientos que muestra una cuenta de Belo varían y pueden incluir bonos de campaña. Milo no los promete.
-- La predicción de la tasa no está en la demo. Con los datos que tenemos, no le gana a cambiar el mismo día; solo se usaría si lo hiciera en una prueba hacia adelante.
+- La predicción de la tasa no está en la demo. Probamos dos modelos (una regresión de ejemplo y la recta histórica de Santiago B) con prueba hacia adelante sobre la TRM 2021-2026: aciertan entre 39 % y 49 %, por debajo de la dirección que más se repite (54 % a 59 %). Por eso Milo no los usa y nunca promete el mejor día.
+- El comparativo con PayPal y Payoneer del recibo sale de rutas de ejemplo y está marcado «Simulado».
 - Lo que no hemos verificado (por ejemplo, si el MCP expone el detalle de cada cambio o una salida a pesos colombianos) está marcado como tal en la documentación.
 
 ## Equipo
