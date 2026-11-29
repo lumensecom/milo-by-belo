@@ -8,7 +8,8 @@ import { responder, SUGERENCIAS, type AccionId, type ContextoChat, type Respuest
 import type { EventoOrquestado } from "@/lib/orquestador";
 import { POR_QUE_NO_OIGO, useEscucha } from "@/components/milo/useEscucha";
 import type { ResultadoPlan } from "@/lib/plan";
-import type { CuentaBelo } from "@/lib/puertos/tipos";
+import type { CotizacionSwap, CuentaBelo } from "@/lib/puertos/tipos";
+import { mensajeCotizacion, montoACotizar, pideCotizar, PREGUNTA_MONTO } from "@/lib/cotizacion-chat";
 import type { HistorialDatos, Superpuesta, Tab } from "./pantallas";
 import { MiloMini, MiloZona } from "./MiloSlot";
 import { Ico, type NombreIco } from "./iconos";
@@ -176,6 +177,38 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
       });
   };
 
+  /** «Cotízame 200 dólares»: pide la cotización al puerto de Belo y Milo la dice con las cifras que devolvió, sin pasar por el modelo. */
+  const cotizarPorCodigo = async (limpio: string, enVoz: boolean, mia: number) => {
+    setMensajes((m) => [...m, { de: "yo", texto: limpio }]);
+    if (!enVoz) setModo("escribir");
+    const monto = montoACotizar(limpio);
+    let r: Respuesta = { texto: PREGUNTA_MONTO };
+    if (monto !== null) {
+      setPensando(true);
+      try {
+        const res = await fetch("/api/cotizar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ usd: monto }) });
+        const j = await res.json();
+        if (res.ok) {
+          const dicho = mensajeCotizacion(j as CotizacionSwap, ctx.trm);
+          r = { texto: dicho.texto, cifra: dicho.cifra };
+        } else {
+          r = { texto: typeof j?.error === "string" ? j.error : "No pude pedir la cotización ahora. Intenta de nuevo." };
+        }
+      } catch {
+        r = { texto: "No pude pedir la cotización ahora. Intenta de nuevo en un momento." };
+      }
+      setPensando(false);
+    }
+    // La persona se fue mientras se pedía: la respuesta llega a un panel cerrado y no se dice.
+    if (mia !== sesion.current) return;
+    setMensajes((m) => [...m, { de: "milo", texto: r.texto, cifra: r.cifra, accion: r.accion }]);
+    setUltima(r);
+    if (enVoz) {
+      await hablarEnVoz(r.texto);
+      if (conversando.current) escuchar();
+    }
+  };
+
   const preguntar = async (q: string, enVoz = false) => {
     const limpio = q.trim();
     if (!limpio) return;
@@ -186,6 +219,8 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
     ultimaPregunta.current = { texto: limpio, cuando: ahora };
 
     const mia = sesion.current;
+    // Pedir una cotización no es una conversación: se lee del puerto de Belo y se dice tal cual. No pasa por el modelo.
+    if (pideCotizar(limpio)) return cotizarPorCodigo(limpio, enVoz, mia);
     const rapida = responder(limpio, ctx);
     const antes = mensajes.map((m) => ({ de: m.de, texto: m.texto }));
 
