@@ -1,37 +1,37 @@
 [
     [
         "usd/cop",
-        "3 dias = 4496.3330",
-        "semana = 4499.2318"
+        "3 dias = 3511.1198",
+        "semana = 3514.2154"
     ],
     [
         "usd/brl",
-        "3 dias = 6.1243",
-        "semana = 6.1288"
+        "3 dias = 5.5523",
+        "semana = 5.5443"
     ],
     [
         "usd/pen",
-        "3 dias = 3.9094",
-        "semana = 3.9106"
+        "3 dias = 3.4870",
+        "semana = 3.4901"
     ],
     [
         "usd/clp",
-        "3 dias = 977.8023",
-        "semana = 978.3342"
+        "3 dias = 1038.0779",
+        "semana = 1039.4092"
     ],
     [
         "usd/mxn",
-        "3 dias = 21.0104",
-        "semana = 21.0175"
+        "3 dias = 19.6541",
+        "semana = 19.7234"
     ],
     [
         "usd/ars",
-        "3 dias = 882.1437",
-        "semana = 882.9845"
+        "3 dias = 1628.1719",
+        "semana = 1633.6909"
     ],
     [
         "usd/bob",
-        "3 dias = 9.3570",
-        "semana = 9.3710"
+        "3 dias = 11.9170",
+        "semana = 11.9543"
     ]
 ]
