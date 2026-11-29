@@ -19,10 +19,26 @@ export interface PropsMilo {
   sticker?: [string, string];
 }
 
-export function MiloZona({ estado, sticker, quien = "Milo", dice, cifra }: PropsMilo & { quien?: string; dice: string; cifra?: string }) {
+export function MiloZona({
+  estado,
+  sticker,
+  quien = "Milo",
+  dice,
+  cifra,
+  ancho = 128,
+  vertical = false,
+}: PropsMilo & {
+  quien?: string;
+  dice: string;
+  cifra?: string;
+  /** Tamaño de Milo. Por defecto 128; la pantalla de voz lo usa más grande porque ahí es el protagonista. */
+  ancho?: number;
+  /** Milo arriba y la burbuja debajo, en vez de lado a lado. */
+  vertical?: boolean;
+}) {
   return (
-    <div className="cel-milo-zona">
-      <Milo estado={estado} ancho={128} texto={sticker} />
+    <div className={`cel-milo-zona${vertical ? " vertical" : ""}`}>
+      <Milo estado={estado} ancho={ancho} texto={sticker} />
       <div className="cel-burbuja" aria-live="polite">
         <div className="q">{quien}</div>
         <div>{dice}</div>

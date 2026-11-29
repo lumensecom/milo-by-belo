@@ -13,12 +13,19 @@
 .cel *, .cel *::before, .cel *::after { box-sizing: border-box; }
 
 /* Marco de celular en pantallas grandes; en el teléfono ocupa todo. */
-.cel-escenario { min-height: 100dvh; display: grid; place-items: center; padding: 24px; }
-.cel-marco { position: relative; width: 392px; height: min(860px, calc(100dvh - 48px)); background: var(--c-bg); border-radius: 46px; border: 10px solid #1c1c1f; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55), 0 0 0 2px #2c2c30; overflow: hidden; }
+/* El celular se dibuja siempre en 392×860, la proporción de un celular de verdad, y se reduce ENTERO para caber en
+   la pantalla. Antes solo se le recortaba el alto: en una laptop baja salía achaparrado y el contenido se amontonaba
+   detrás del menú. --escala vale 1 en una pantalla alta y baja con ella; nunca pasa de 1,2 (para que se lea en el
+   proyector del pitch) ni baja de 0,45. Si el navegador no entiende la división de longitudes, queda en 1. */
+.cel-escenario {
+  --escala: min(1.2, max(0.45, calc((100dvh - 32px) / 860px)));
+  height: 100dvh; display: flex; align-items: center; justify-content: center; overflow: hidden;
+}
+.cel-marco { flex: none; position: relative; width: 392px; height: 860px; transform: scale(var(--escala, 1)); transform-origin: center; background: var(--c-bg); border-radius: 46px; border: 10px solid #1c1c1f; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55), 0 0 0 2px #2c2c30; overflow: hidden; }
 .cel-marco::before { content: ""; position: absolute; top: 8px; left: 50%; transform: translateX(-50%); width: 96px; height: 24px; background: #1c1c1f; border-radius: 999px; z-index: 40; }
 @media (max-width: 520px) {
-  .cel-escenario { padding: 0; display: block; }
-  .cel-marco { width: 100%; height: 100dvh; border: 0; border-radius: 0; box-shadow: none; }
+  .cel-escenario { display: block; height: auto; min-height: 100dvh; overflow: visible; }
+  .cel-marco { width: 100%; height: 100dvh; transform: none; border: 0; border-radius: 0; box-shadow: none; }
   .cel-marco::before { display: none; }
 }
 
@@ -86,8 +93,9 @@
 .cel-aviso .cel-mini .milo { position: absolute; left: 50%; bottom: -34px; transform: translateX(-50%); }
 
 /* Atajos */
-.cel-atajos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.cel-atajo { background: var(--c-card); border: 1px solid var(--c-line); border-radius: 18px; padding: 12px 4px; display: grid; justify-items: center; gap: 6px; font-size: 0.74rem; font-weight: 600; text-align: center; cursor: pointer; color: var(--c-fg); }
+/* minmax(0, 1fr): con 1fr a secas, la palabra más larga («Transferencia») ensancha su columna y las cuatro quedan desiguales. */
+.cel-atajos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.cel-atajo { background: var(--c-card); border: 1px solid var(--c-line); border-radius: 18px; padding: 12px 4px; display: grid; justify-items: center; align-content: start; gap: 6px; font-size: 0.7rem; line-height: 1.25; font-weight: 600; text-align: center; hyphens: auto; overflow-wrap: anywhere; cursor: pointer; color: var(--c-fg); }
 .cel-atajo span.i { width: 42px; height: 42px; border-radius: 14px; background: var(--c-lila); color: var(--c-morado); display: grid; place-items: center; }
 
 /* Tasas */
@@ -154,6 +162,10 @@
 .cel-milo-zona { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 12px; align-items: center; }
 .cel-burbuja { background: #fff; border: 1px solid var(--c-line); border-radius: 20px; padding: 12px 14px; position: relative; }
 .cel-burbuja::before { content: ""; position: absolute; left: -7px; top: 26px; width: 14px; height: 14px; background: #fff; border-left: 1px solid var(--c-line); border-bottom: 1px solid var(--c-line); transform: rotate(45deg); }
+/* Pantalla de voz: Milo grande arriba, la burbuja debajo con su colita apuntándole. */
+.cel-milo-zona.vertical { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: 14px; }
+.cel-milo-zona.vertical .cel-burbuja { width: 100%; }
+.cel-milo-zona.vertical .cel-burbuja::before { left: 50%; top: -8px; margin-left: -7px; border: 0; border-top: 1px solid var(--c-line); border-left: 1px solid var(--c-line); }
 .cel-burbuja .q { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-morado); margin-bottom: 2px; }
 .cel-burbuja .c { margin-top: 6px; font-family: var(--display); font-weight: 800; font-size: 1.15rem; color: var(--c-menta); line-height: 1.1; }
 
@@ -177,7 +189,8 @@
 .b-sec h2 { font-size: 1.45rem; font-weight: 800; }
 .b-sec button { background: none; border: 0; color: var(--c-morado); font-weight: 700; cursor: pointer; font-size: 0.95rem; }
 
-.b-carrusel { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -18px; padding: 2px 18px 6px; scrollbar-width: none; }
+/* scroll-padding: sin él, el snap pega la primera tarjeta al borde de la pantalla e ignora el relleno de 18 px. */
+.b-carrusel { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 18px; margin: 0 -18px; padding: 2px 18px 6px; scrollbar-width: none; }
 .b-carrusel::-webkit-scrollbar { display: none; }
 .b-promo { flex: 0 0 82%; scroll-snap-align: start; display: flex; align-items: center; gap: 12px; text-align: left; background: #fff; border: 1px solid #eee; border-radius: 22px; padding: 14px; cursor: pointer; color: var(--c-fg); }
 .b-promo b { display: block; font-size: 1.05rem; } .b-promo span:not(.b-emo) { display: block; color: #6e6a80; font-size: 0.85rem; line-height: 1.3; }
@@ -274,8 +287,12 @@ button.b-moneda { cursor: pointer; }
 
 /* Barra inferior con el hueco del botón central, como la de Belo */
 .cel-nav { background: none; backdrop-filter: none; border-top: 0; }
-.cel-nav::before { content: ""; position: absolute; inset: 0; background: rgba(255, 255, 255, 0.96); border-top: 1px solid #ebe9f2; -webkit-mask: radial-gradient(circle 49px at 50% 4px, #0000 97%, #000 100%); mask: radial-gradient(circle 49px at 50% 4px, #0000 97%, #000 100%); z-index: -1; box-shadow: 0 -10px 30px -20px rgba(20, 18, 31, 0.3); }
-.cel-tab { font-weight: 600; font-size: 0.7rem; gap: 4px; }
+/* Barra opaca y sin muesca. Antes era blanca al 96 % con un hueco circular alrededor del botón de Milo, y por el
+   hueco y por ese 4 % se transparentaban los íconos y los títulos de lo que pasa por debajo (se veía «Transferencia»
+   y «Enviar» fantasma detrás de las pestañas). El botón se asienta sobre una barra lisa con su propio borde blanco. */
+.cel-nav::before { content: ""; position: absolute; inset: 0; background: #fff; border-top: 1px solid #ebe9f2; z-index: -1; box-shadow: 0 -10px 30px -20px rgba(20, 18, 31, 0.3); }
+/* nowrap: en un celular de 360 px, «Mi dinero» se partía en dos líneas y la segunda se salía por debajo del menú. */
+.cel-tab { font-weight: 600; font-size: 0.7rem; gap: 4px; white-space: nowrap; min-width: 0; }
 .cel-tab svg { stroke-width: 1.9; }
 .cel-tab[aria-current="page"]::after { content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--c-morado); display: block; margin-top: -1px; }
 
@@ -307,7 +324,9 @@ button.b-moneda { cursor: pointer; }
 .p-entrada input:focus { outline: 2px solid rgba(88, 24, 215, 0.35); border-color: var(--c-morado); }
 .p-entrada button { width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--c-morado); color: #fff; display: grid; place-items: center; cursor: pointer; flex: 0 0 auto; }
 .p-entrada button[disabled] { opacity: 0.4; cursor: default; }
-.p-voz { justify-items: center; text-align: center; gap: 18px; padding-top: 8px; }
+.p-voz .p-accion { justify-self: center; }
+/* align-content: center reparte la pantalla de voz en el alto disponible: antes todo quedaba pegado arriba y la mitad de abajo, vacía. */
+.p-voz { justify-items: center; align-content: center; text-align: center; gap: 18px; padding-top: 8px; padding-bottom: 40px; }
 .p-mic { position: relative; width: 120px; height: 120px; border-radius: 50%; border: 0; background: #f1ecff; display: grid; place-items: center; cursor: pointer; transition: transform 0.15s; }
 .p-mic:active { transform: scale(0.95); } .p-mic[disabled] { opacity: 0.5; cursor: default; }
 .p-mic.on { background: #e4d9ff; }

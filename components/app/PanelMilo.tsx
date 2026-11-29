@@ -432,6 +432,8 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
         <div className="cel-hoja-cuerpo p-voz">
           {/* La mascota es el centro de la pantalla: su cara dice en qué anda sin que haya que leer. */}
           <MiloZona
+            vertical
+            ancho={190}
             estado={
               escuchando
                 ? "tu-manejas"
