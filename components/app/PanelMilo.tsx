@@ -59,6 +59,12 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
   const conversando = useRef(false);
   /** El audio que Milo está diciendo ahora, para poder cortarlo si la persona lo interrumpe. */
   const sonando = useRef<HTMLAudioElement | null>(null);
+  /**
+   * Sube cada vez que Milo se calla de golpe (cerrar, volver, irse a otra pantalla). Lo que estaba en vuelo
+   * —una transcripción, la respuesta del modelo— mira si sigue siendo de su sesión antes de hablar. Sin esto,
+   * callar corta lo que suena pero no lo que viene en camino, y Milo contesta desde un panel ya cerrado.
+   */
+  const sesion = useRef(0);
   /** Lo que los ocho agentes encontraron al abrir el panel, ya pasado por la capa de reglas. */
   const [hallazgos, setHallazgos] = useState<EventoOrquestado[] | null>(null);
 
@@ -107,6 +113,7 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
     window.speechSynthesis.cancel();
     sonando.current?.pause();
     sonando.current = null;
+    const mia = sesion.current;
     setHablando(true);
     // Primero la voz de Milo (acentos de América Latina). Si no está configurada, la del navegador.
     // La promesa se resuelve cuando Milo calló: si no, se oye a sí mismo y no para.
@@ -130,6 +137,9 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
       .catch(
         () =>
           new Promise<void>((listo) => {
+            // Si lo cortaron (cerrar, volver), el audio «falla» con AbortError y caería aquí: sin esta
+            // guarda, la voz del navegador hablaría justo después de que la persona pidió silencio.
+            if (mia !== sesion.current) return listo();
             const u = new SpeechSynthesisUtterance(t);
             u.lang = "es-419";
             u.onend = () => listo();
@@ -144,6 +154,7 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
     const limpio = q.trim();
     if (!limpio) return;
 
+    const mia = sesion.current;
     const rapida = responder(limpio, ctx);
     const antes = mensajes.map((m) => ({ de: m.de, texto: m.texto }));
 
@@ -184,6 +195,8 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
       // Sin red: se queda la respuesta rápida por escrito; hablando, se usa igual más abajo.
     }
     setPensando(false);
+    // La persona se fue mientras Milo pensaba: la respuesta llega a un panel cerrado y no se dice.
+    if (mia !== sesion.current) return;
 
     // Hablando y el modelo no contestó: recién aquí se muestra la rápida, para que diga algo.
     if (enVoz && r === rapida) {
@@ -206,6 +219,7 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
    * después de que la persona cerró el panel.
    */
   const callarTodo = () => {
+    sesion.current += 1; // invalida todo lo que estaba en vuelo
     conversando.current = false;
     oido.soltar();
     sonando.current?.pause();
@@ -225,13 +239,14 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
    * escucha. Nadie toca un botón; es un asistente de voz, no un menú.
    */
   const abrirHablando = async () => {
+    const mia = sesion.current;
     conversando.current = true;
     // Corto a propósito: cada sílaba aquí es tiempo que la persona espera antes de poder hablar.
     // Lo que encontraron los agentes está en pantalla y Milo lo cuenta si se lo piden.
     const apertura = "Hola, ¿en qué te ayudo?";
     setMensajes((m) => [...m, { de: "milo", texto: apertura }]);
     await hablarEnVoz(apertura);
-    if (conversando.current) escuchar();
+    if (mia === sesion.current && conversando.current) escuchar();
   };
 
   /**
@@ -269,7 +284,10 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
 
   /** Abre el micrófono, espera a que la persona termine de hablar y le pasa lo dicho a Milo. */
   const escuchar = async () => {
+    const mia = sesion.current;
     const r = await oido.escuchar();
+    // Se fue mientras grababa o transcribía: lo que dijo ya no le importa a nadie.
+    if (mia !== sesion.current) return;
 
     if (r.texto) {
       preguntar(r.texto, true);
