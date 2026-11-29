@@ -24,12 +24,7 @@
   display: block;
 }
 
-/* Quieto: respira (se estira un poquito hacia arriba). */
-.milo[data-estado="idle"] canvas,
-.milo[data-estado="pensando"] canvas {
-  transform-origin: 50% 92%;
-  animation: milo-respirar 3.2s ease-in-out infinite;
-}
+/* idle y pensando ya respiran en su clip (milo-idle.mp4); aquí no se agrega otra respiración. */
 .milo[data-estado="pensando"] .milo__cuerpo { animation: milo-ladear 2.4s ease-in-out infinite; }
 
 /* Sombra en el piso (la del video se borró con el fondo). */

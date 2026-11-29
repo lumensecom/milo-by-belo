@@ -8,27 +8,25 @@
 // Sin dependencias. Lo usan el componente React (Milo.tsx) y la demo (demo.html).
 
 /**
- * Estados que entiende Milo.
- * Los que dicen «prestado» todavía no tienen clip propio y usan el de otro
- * estado. Cuando llegue el clip de Flow, solo se cambia `archivo` aquí: el
- * resto de la app no se entera.
+ * Estados que entiende Milo. Todos tienen clip propio menos `pensando`.
+ * Para cambiar un clip, solo se cambia `archivo` aquí: el resto de la app no
+ * se entera.
  */
 export const ESTADOS = {
-  idle: { tipo: "quieto" },
-  pensando: { tipo: "quieto" }, // prestado: idle + burbuja «...» (falta milo-pensando)
+  idle: { tipo: "loop", archivo: "milo-idle.mp4" },
+  pensando: { tipo: "loop", archivo: "milo-idle.mp4" }, // usa el loop de idle + burbuja «...» (sin clip propio a propósito)
   hablando: { tipo: "loop", archivo: "milo-hablando.mp4" },
   "tu-manejas": { tipo: "reaccion", archivo: "milo-tu-manejas", texto: ["Tú", "manejas"] },
   // No promete adivinar el día: solo dice que la tasa está fuera de lo normal.
   "hoy-conviene": { tipo: "reaccion", archivo: "milo-hoy-conviene", texto: ["¡Día", "bueno!"] },
   "mejor-espera": { tipo: "reaccion", archivo: "milo-mejor-espera", texto: ["Día", "raro"] },
-  // Prestados hasta que existan sus clips (ver prompts-flow.md):
-  alerta: { tipo: "reaccion", archivo: "milo-mejor-espera", texto: ["¡Ojo!", "revisa esto"] },
-  presupuesto: { tipo: "quieto", texto: ["¿Y el", "presupuesto?"] },
-  "cero-deudas": { tipo: "reaccion", archivo: "milo-hoy-conviene", texto: ["Cobro", "frenado"] },
-  ahorre: { tipo: "reaccion", archivo: "milo-hoy-conviene", texto: ["¡Ahorraste!", ""] },
-  impuestos: { tipo: "reaccion", archivo: "milo-tu-manejas", texto: ["Lo de la", "DIAN, listo"] },
-  "meta-cumplida": { tipo: "reaccion", archivo: "milo-hoy-conviene", texto: ["Meta", "cumplida"] },
-  "todo-bajo-control": { tipo: "quieto", texto: ["Todo bajo", "control"] },
+  alerta: { tipo: "reaccion", archivo: "milo-alerta", texto: ["¡Ojo!", "revisa esto"] },
+  presupuesto: { tipo: "loop", archivo: "milo-presupuesto.mp4", texto: ["¿Y el", "presupuesto?"] },
+  ahorre: { tipo: "loop", archivo: "milo-ahorre.mp4", texto: ["¡Ahorraste!", ""] },
+  "cero-deudas": { tipo: "loop", archivo: "milo-cero-deudas.mp4", texto: ["Cobro", "frenado"] },
+  impuestos: { tipo: "loop", archivo: "milo-impuestos.mp4", texto: ["Lo de la", "DIAN, listo"] },
+  "meta-cumplida": { tipo: "loop", archivo: "milo-meta-cumplida.mp4", texto: ["Meta", "cumplida"] },
+  "todo-bajo-control": { tipo: "reaccion", archivo: "milo-todo-bajo-control", texto: ["Todo bajo", "control"] },
 };
 
 export class MiloPlayer {
