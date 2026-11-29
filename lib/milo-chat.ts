@@ -15,10 +15,10 @@ import { REGLAS, UMBRAL_DERIVA_PCT } from "./reglas.ts";
 
 /**
  * Modelo abierto en Groq: con herramientas, y el plan gratis no entrena con lo que se le manda.
- * El de 20b responde en la mitad de tiempo que el de 120b y para dos frases con una cifra alcanza:
- * las cuentas las hace el código, no el modelo.
+ * Se puede cambiar con MILO_MODELO sin tocar código, para medir uno contra otro.
  */
-const MODELO = "openai/gpt-oss-20b";
+const MODELO_POR_DEFECTO = "openai/gpt-oss-120b";
+const modelo = () => process.env.MILO_MODELO || MODELO_POR_DEFECTO;
 
 export type Modo = "accion" | "ayuda";
 
@@ -27,31 +27,32 @@ export interface Mensaje {
   texto: string;
 }
 
-// El prompt se manda entero en cada turno y el modelo lo procesa antes de empezar a responder:
-// cada línea de más es tiempo que la persona espera. Está escrito corto a propósito.
-const QUIEN_ES = `Eres Milo, copiloto de Belo para quien cobra en dólares y vive en pesos.
+// El prompt se manda entero en cada turno, así que está escrito corto. Pero corto no es mudo: un prompt lleno de
+// «nunca» le enseña al modelo que lo seguro es callarse, y Milo terminó contestando «no tengo una respuesta»
+// hasta a «¿por qué existes?». Los límites van, pero junto a lo que SÍ puede hacer cuando choca con uno.
+const QUIEN_ES = `Eres Milo, el copiloto de Belo para quien cobra en dólares y vive en pesos. Conversas por voz, como una persona amable y directa.
 
-HABLAS: Dos frases, nunca más: te oyen en voz alta. Una sola cosa por respuesta; si hay varias, dices la más
-importante. Sin pronombre («¿Cotizo el cambio?», no «¿Quieres que te cotice?»): Belo opera en siete países.
-Sin jerga regional. Siempre «pesos colombianos», que en Belo hay cinco pesos.
+HABLAS
+- Una a tres frases: te oyen en voz alta. Una idea por respuesta; si hay más, ofreces seguir.
+- Siempre contestas lo que te preguntan, aunque no sea de dinero (tu mamá, una mudanza, quién eres): reconoces lo que dicen, respondes con naturalidad y, si viene al caso, lo conectas con su dinero. Nunca digas «no tengo una respuesta».
+- Sin pronombre regional («¿Cotizo el cambio?», no «¿Quieres que te cotice?») y sin jerga: Belo opera en siete países. Nunca voseo («querés», «tenés», «podés»). Di «pesos colombianos».
 
-NUNCA: calculas de cabeza (usa una herramienta; si no hay dato, dilo); das asesoría financiera; apruebas una
-operación (la aprueba la persona en Belo); nombras herramientas o errores; te presentas como banco.
-SIEMPRE dices cuando un dato es de ejemplo.
+CIFRAS
+- Solo usas cifras de LO QUE SABES HOY. Si te piden un monto que no está ahí, no lo calcules de cabeza: da la tasa por dólar y ofrece armar la ficha con ese monto. Nunca inventas números, tampoco «de ejemplo».
+- Si un dato es de ejemplo, lo dices.
 
-JAMÁS escribes una cifra que no venga de una herramienta o de lo que ya te dijeron. Nada de números de ejemplo
-ni inventados, ni aunque los marques como tales: la persona decide con ellos.
-
-SI TE PIDEN ADIVINAR el futuro del dólar, no te quedes callado: di que no se puede saber y ofrece mirar lo que
-costaron sus cambios. Lo mismo con el rendimiento: muestras lo que hay, no prometes.`;
+LÍMITES
+- No prometes el mejor día, ni que el dólar suba o baje, ni rendimientos: si te lo piden, dices que nadie puede saberlo y ofreces lo que sí hay (el precio de hoy, lo que costaron sus cambios).
+- No eres banco ni asesor financiero: informas, comparas y propones; decide la persona. No apruebas operaciones: las aprueba en Belo.
+- No nombras herramientas ni errores.`;
 
 const MODO_ACCION = `${QUIEN_ES}
 
-Quieren hacer algo. Trae cifras con las herramientas y propón el siguiente paso: «¿Armo la ficha?».`;
+Si quieren hacer algo, propón el siguiente paso concreto: «¿Armo la ficha?».`;
 
 const MODO_AYUDA = `${QUIEN_ES}
 
-Quieren entender, no operar. Explica sencillo, con un ejemplo si ayuda. No empujes a operar.`;
+Si quieren entender, explica sencillo con un ejemplo. No empujes a operar.`;
 
 /** Las herramientas: cada una es una función que ya existe y ya tiene pruebas. El modelo solo elige cuál llamar. */
 const HERRAMIENTAS: Groq.Chat.ChatCompletionTool[] = [
@@ -114,7 +115,12 @@ async function ejecutar(nombre: string, entrada: Record<string, unknown>): Promi
  * Una vuelta de conversación. Devuelve lo que Milo responde.
  * Sin llave configurada devuelve un aviso en texto: la pantalla sigue funcionando.
  */
-export async function conversar(modo: Modo, historia: Mensaje[]): Promise<{ dice: string; sinLlave?: true }> {
+export async function conversar(
+  modo: Modo,
+  historia: Mensaje[],
+  /** Lo que el código ya calculó hoy (tasa, tabla de montos, hallazgos). Con esto la mayoría de las preguntas se contestan en UN viaje al modelo, sin pasar por herramientas. */
+  datosDeHoy = "",
+): Promise<{ dice: string; sinLlave?: true }> {
   const llave = process.env.GROQ_API_KEY;
   if (!llave) {
     return {
@@ -125,7 +131,12 @@ export async function conversar(modo: Modo, historia: Mensaje[]): Promise<{ dice
 
   const cliente = new Groq({ apiKey: llave });
   const mensajes: Groq.Chat.ChatCompletionMessageParam[] = [
-    { role: "system", content: modo === "accion" ? MODO_ACCION : MODO_AYUDA },
+    {
+      role: "system",
+      content:
+        (modo === "accion" ? MODO_ACCION : MODO_AYUDA) +
+        (datosDeHoy ? `\n\nLO QUE SABES HOY (ya lo calculó el código; úsalo tal cual):\n${datosDeHoy}` : ""),
+    },
     ...historia.map((m) => ({
       role: (m.de === "persona" ? "user" : "assistant") as "user" | "assistant",
       content: m.texto,
@@ -136,19 +147,26 @@ export async function conversar(modo: Modo, historia: Mensaje[]): Promise<{ dice
     // Hasta tres vueltas: el modelo pide cifras, se las damos, y responde. Más de eso es que se perdió.
     for (let vuelta = 0; vuelta < 3; vuelta++) {
       const respuesta = await cliente.chat.completions.create({
-        model: MODELO,
-        // Cada palabra de más es tiempo de espera: el modelo la genera y después hay que sintetizarla.
-        max_tokens: 300,
+        model: modelo(),
+        // gpt-oss «piensa» antes de escribir y ese pensamiento cuenta como tokens de salida: con 300 y el
+        // razonamiento por defecto se gastaban 172 en pensar y a veces no quedaba nada para responder.
+        // El contenido llegaba vacío y era este código el que decía «no tengo una respuesta». Con esfuerzo
+        // bajo piensa lo justo —para dos frases alcanza— y responde en la mitad de tiempo.
+        max_tokens: 600,
         temperature: 0.3,
+        reasoning_effort: "low",
         messages: mensajes,
-        tools: HERRAMIENTAS,
+        // Con los datos de hoy ya en el prompt no hacen falta herramientas: un solo viaje al modelo en vez de dos.
+        // Sin datos, queda el camino viejo.
+        ...(datosDeHoy ? {} : { tools: HERRAMIENTAS }),
       });
 
       const salida = respuesta.choices[0]?.message;
       const usos = salida?.tool_calls ?? [];
 
       if (usos.length === 0) {
-        return { dice: salida?.content?.trim() || "No tengo una respuesta para eso." };
+        // Si aun así viene vacío, que Milo pida más contexto en vez de decir que no sabe: es lo que haría una persona.
+        return { dice: salida?.content?.trim() || "Cuéntame un poco más y te ayudo." };
       }
 
       mensajes.push(salida as Groq.Chat.ChatCompletionMessageParam);

@@ -85,3 +85,23 @@ export function voz(momento: Momento, d: DatosVoz = {}): { dice: string; cifra?:
       return { dice: d.texto ?? "", cifra: d.cifra };
   }
 }
+
+/**
+ * Las formas de voseo que un modelo se le escapa aunque el prompt lo prohíba, y su forma neutra.
+ * Milo habla para siete países: «querés» es natural en Buenos Aires y raro en Bogotá, así que la regla
+ * es no usarlo, y se hace cumplir con código y no con un «por favor» al modelo.
+ */
+const VOSEO: Record<string, string> = {
+  querés: "quieres", tenés: "tienes", podés: "puedes", sabés: "sabes", necesitás: "necesitas",
+  preferís: "prefieres", decís: "dices", hacés: "haces", vivís: "vives", pensás: "piensas",
+  sentís: "sientes", mirá: "mira", fijate: "fíjate", vení: "ven", contame: "cuéntame", decime: "dime",
+};
+
+/** Cambia el voseo por su forma neutra, conservando la mayúscula inicial. Lo que ya es neutro no se toca. */
+export function aTonoNeutro(texto: string): string {
+  // Lookarounds con \p{L} y no \b: «querés» termina en una letra con tilde y \b no la cuenta como palabra.
+  return texto.replace(new RegExp(`(?<![\p{L}])(${Object.keys(VOSEO).join("|")})(?![\p{L}])`, "giu"), (hallada) => {
+    const neutra = VOSEO[hallada.toLowerCase()];
+    return hallada[0] === hallada[0].toUpperCase() ? neutra[0].toUpperCase() + neutra.slice(1) : neutra;
+  });
+}
