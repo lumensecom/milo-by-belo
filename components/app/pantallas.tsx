@@ -29,6 +29,10 @@ export interface Hecho {
   pesos: number;
   impuestosUsd: number;
   hora: string;
+  /** Lo que se aprobó de verdad: el precio de la ficha aceptada (puede ser distinto al del plan si la guardia de precio mostró una ficha nueva). */
+  tasa?: number;
+  costoCop?: number;
+  costoPct?: number;
 }
 
 export interface Datos {

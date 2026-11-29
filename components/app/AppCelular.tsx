@@ -148,7 +148,7 @@ export function AppCelular() {
 
             {mas && <Mas cerrar={() => setMas(false)} aviso={aviso} abrirPanel={() => setPanel(true)} irA={datos.irA} ver={setSup} />}
             {panel && <PanelMilo plan={plan} cuenta={cuenta} historial={historial} cerrar={() => setPanel(false)} abrirPlan={() => setHoja(true)} irA={datos.irA} ver={setSup} />}
-            {hoja && <SheetMilo saldoUsd={cuentaVista?.saldos.find((x) => x.moneda === "USDT")?.monto ?? null} pasoInicial={hecho ? 2 : 0} alAprobar={alAprobar} plan={plan} params={params} setParams={(f) => setParams(f)} setOperar={setOperar} cerrar={() => setHoja(false)} />}
+            {hoja && <SheetMilo saldoUsd={cuentaVista?.saldos.find((x) => x.moneda === "USDT")?.monto ?? null} pasoInicial={hecho ? 2 : 0} alAprobar={alAprobar} hecho={hecho} plan={plan} params={params} setParams={(f) => setParams(f)} setOperar={setOperar} cerrar={() => setHoja(false)} />}
             {toast && <div className="b-toast" role="status">{toast}</div>}
           </div>
         </div>
