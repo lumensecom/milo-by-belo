@@ -41,3 +41,11 @@ test("cotizar, confirmar y consultar siguen sin implementar", async () => {
   await assert.rejects(p.confirmarSwap("x"), NoImplementado);
   await assert.rejects(p.estadoOperacion("x"), NoImplementado);
 });
+
+test("permisos: operar solo es true si Belo concedió convertir; sin dato, solo consulta", async () => {
+  const con = (scopes: string[] | null): LectorMcp => ({ ...lector("list_transactions_vacio"), scopes: () => scopes });
+  assert.equal((await crearBeloMcp(con(["account:read", "swaps:execute"])).leerCuenta()).permisos.operar, true);
+  assert.equal((await crearBeloMcp(con(["account:read", "vaults:read"])).leerCuenta()).permisos.operar, false);
+  assert.equal((await crearBeloMcp(con(null)).leerCuenta()).permisos.operar, false);
+  assert.equal((await crearBeloMcp(lector("list_transactions_vacio")).leerCuenta()).permisos.operar, false);
+});

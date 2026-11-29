@@ -22,7 +22,7 @@
 //  4. Probar con BELO_MODO=mcp npm run dev. Si falta el detalle de cada cambio en belo_list_transactions, dejar `simulado: true` en esos movimientos.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { crearProveedor, estaConectado, NoConectado, URL_MCP } from "./belo-oauth.ts";
+import { crearProveedor, estaConectado, NoConectado, puedeOperar, scopesConcedidos, URL_MCP } from "./belo-oauth.ts";
 import { UnauthorizedError } from "@modelcontextprotocol/sdk/client/auth.js";
 import { NoImplementado, type Alcancia, type CotizacionSwap, type CuentaBelo, type MovimientoBelo, type PuertoBelo, type Saldo } from "./tipos.ts";
 
@@ -31,6 +31,8 @@ export const URL_MCP_BELO = URL_MCP;
 /** Lo mínimo que se usa de un cliente MCP; se puede inyectar uno falso en las pruebas. */
 export interface LectorMcp {
   llamar(herramienta: string, args?: Record<string, unknown>): Promise<unknown>;
+  /** Los permisos que Belo concedió, si se saben. Sin esto se supone solo consulta. */
+  scopes?(): string[] | null;
 }
 
 function lectorReal(): LectorMcp {
@@ -48,6 +50,7 @@ function lectorReal(): LectorMcp {
     return c.connect(transporte).then(() => c);
   };
   return {
+    scopes: () => (process.env.BELO_MCP_TOKEN ? null : scopesConcedidos()),
     async llamar(herramienta, args = {}) {
       try {
         cliente ??= Promise.resolve().then(conectar);
@@ -76,7 +79,7 @@ const num = (t: unknown): number | undefined => {
 
 type Fila = Record<string, any>;
 
-export function mapearCuenta(balances: { data?: Fila[] }, vaults: { data?: Fila[] }, tag = process.env.BELO_TAG ?? ""): CuentaBelo {
+export function mapearCuenta(balances: { data?: Fila[] }, vaults: { data?: Fila[] }, tag = process.env.BELO_TAG ?? "", operar = false): CuentaBelo {
   const saldos: Saldo[] = [];
   for (const b of balances.data ?? []) {
     if (b.currencyCode !== "USDT" && b.currencyCode !== "USDC" && b.currencyCode !== "COLt") continue;
@@ -91,7 +94,7 @@ export function mapearCuenta(balances: { data?: Fila[] }, vaults: { data?: Fila[
   const alcancias: Alcancia[] = (vaults.data ?? [])
     .filter((v) => v.currencyCode === "COLt")
     .map((v) => ({ nombre: String(v.details?.name ?? "Alcancía"), montoCop: num(v.balance) ?? 0 }));
-  return { tag, modo: "mcp", permisos: { consultar: true, operar: false }, saldos, alcancias };
+  return { tag, modo: "mcp", permisos: { consultar: true, operar }, saldos, alcancias };
 }
 
 const TIPOS: Record<string, MovimientoBelo["tipo"]> = { swap: "swap", deposit: "deposito", transfer: "transferencia" };
@@ -120,7 +123,7 @@ export function crearBeloMcp(lector: LectorMcp = lectorReal()): PuertoBelo {
     modo: "mcp",
     async leerCuenta() {
       const [balances, vaults] = await Promise.all([lector.llamar("belo_get_balances"), lector.llamar("belo_list_vaults")]);
-      return mapearCuenta(balances as { data?: Fila[] }, vaults as { data?: Fila[] });
+      return mapearCuenta(balances as { data?: Fila[] }, vaults as { data?: Fila[] }, undefined, puedeOperar(lector.scopes?.() ?? null));
     },
     async listarMovimientos() {
       const todos: MovimientoBelo[] = [];

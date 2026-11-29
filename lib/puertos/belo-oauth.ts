@@ -105,6 +105,17 @@ export function crearProveedor(): OAuthClientProvider & { urlDeAutorizacion: str
   return proveedor;
 }
 
+/** Los permisos que Belo concedió en el último login (los que la persona dejó tildados). null si no se sabe. */
+export function scopesConcedidos(): string[] | null {
+  const scope = leer().tokens?.scope;
+  return scope ? scope.split(/\s+/).filter(Boolean) : null;
+}
+
+/** Operar = poder convertir, transferir o retirar. Con solo lectura, Milo mira y propone, nada más. */
+export function puedeOperar(scopes: string[] | null): boolean {
+  return !!scopes?.some((s) => s === "swaps:execute" || s === "transfers:initiate" || s.endsWith(":write"));
+}
+
 export function estaConectado(): boolean {
   return !!leer().tokens?.access_token;
 }
