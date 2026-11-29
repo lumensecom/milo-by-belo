@@ -76,16 +76,16 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
   // encontró y recién ahí escucha. Lo que traen ya pasó por la capa de reglas.
   useEffect(() => {
     let vivo = true;
+    // Milo saluda YA, sin esperar a los agentes: hacerlo esperar era casi un segundo de silencio
+    // antes de que dijera nada. Los agentes corren por detrás y lo que encuentran queda a mano.
+    abrirHablando();
     fetch("/api/orquestar")
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { eventos?: EventoOrquestado[] } | null) => {
-        if (!vivo) return;
-        if (d?.eventos?.length) setHallazgos(d.eventos);
-        abrirHablando(d?.eventos?.[0] ?? null);
+        if (vivo && d?.eventos?.length) setHallazgos(d.eventos);
       })
       .catch(() => {
-        // Sin agentes, Milo abre igual: saluda corto y escucha.
-        if (vivo) abrirHablando(null);
+        // Sin agentes, Milo conversa igual.
       });
     return () => {
       vivo = false;
@@ -224,11 +224,11 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
    * Lo primero que pasa al abrir el panel: Milo cuenta lo más importante que encontró y después
    * escucha. Nadie toca un botón; es un asistente de voz, no un menú.
    */
-  const abrirHablando = async (primero: EventoOrquestado | null) => {
+  const abrirHablando = async () => {
     conversando.current = true;
-    // Con hallazgo, Milo abre contándolo: eso es tener iniciativa. Sin él, corto a propósito,
-    // porque cada sílaba aquí es tiempo que la persona espera antes de poder hablar.
-    const apertura = primero ? `${primero.mensaje} ¿Qué quieres hacer?` : "Hola, soy Milo. ¿Qué quieres hacer?";
+    // Corto a propósito: cada sílaba aquí es tiempo que la persona espera antes de poder hablar.
+    // Lo que encontraron los agentes está en pantalla y Milo lo cuenta si se lo piden.
+    const apertura = "Hola, ¿en qué te ayudo?";
     setMensajes((m) => [...m, { de: "milo", texto: apertura }]);
     await hablarEnVoz(apertura);
     if (conversando.current) escuchar();
