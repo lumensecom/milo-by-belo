@@ -242,3 +242,109 @@
 ✓ Compiled in 21ms
  POST /api/chat 200 in 1289ms (next.js: 8ms, application-code: 1282ms)
  GET / 200 in 79ms (next.js: 7ms, application-code: 72ms)
+ GET / 200 in 113ms (next.js: 8ms, application-code: 106ms)
+ GET /recorrido 200 in 59ms (next.js: 1.7ms, application-code: 57ms)
+ GET /app 200 in 61ms (next.js: 2ms, application-code: 59ms)
+ GET /api/orquestar 200 in 623ms (next.js: 1.1ms, application-code: 622ms)
+ GET /api/orquestar 200 in 43ms (next.js: 1.6ms, application-code: 41ms)
+ GET /api/voz?momento=bienvenida 200 in 3.0s (next.js: 1.3ms, application-code: 3.0s)
+ GET /api/orquestar 200 in 18ms (next.js: 1.0ms, application-code: 17ms)
+ GET /api/precio 200 in 25ms (next.js: 17ms, application-code: 8ms)
+ GET / 200 in 62ms (next.js: 1.8ms, application-code: 60ms)
+ GET /api/historial 200 in 12ms (next.js: 1.4ms, application-code: 11ms)
+ GET /api/cuenta 200 in 52ms (next.js: 1.8ms, application-code: 51ms)
+ GET /api/tasas 200 in 47ms (next.js: 1.6ms, application-code: 45ms)
+ POST /api/plan 200 in 47ms (next.js: 2ms, application-code: 45ms)
+ GET /api/historial 200 in 59ms (next.js: 2ms, application-code: 57ms)
+ GET /api/cuenta 200 in 50ms (next.js: 2ms, application-code: 48ms)
+ GET /api/tasas 200 in 24ms (next.js: 1.5ms, application-code: 22ms)
+ GET /api/orquestar 200 in 38ms (next.js: 2ms, application-code: 36ms)
+ GET /api/orquestar 200 in 25ms (next.js: 1.3ms, application-code: 24ms)
+ GET /api/voz?momento=recorrido&texto=El%202026-09-02%20un%20cambio%20(PayPal%20%E2%86%92%20Nequi)%20cost%C3%B3%206%2C4%25%20frente%20a%20la%20TRM%2C%20m%C3%A1s%20del%20doble%20de%20lo%20habitual.%20Es%20un%20dato%20de%20ejemplo.%20%C2%BFQu%C3%A9%20quieres%20hacer%3F 200 in 5.9s (next.js: 3ms, application-code: 5.9s)
+ POST /api/chat 200 in 866ms (next.js: 7ms, application-code: 859ms)
+ GET /api/voz?momento=recorrido&texto=S%C3%AD%2C%20escucho.%20%C2%BFQu%C3%A9%20operaci%C3%B3n%20quieres%20realizar%20ahora%3F 200 in 1766ms (next.js: 1.8ms, application-code: 1764ms)
+ GET / 200 in 144ms (next.js: 29ms, application-code: 115ms)
+ GET / 200 in 66ms (next.js: 32ms, application-code: 34ms)
+ GET / 200 in 70ms (next.js: 4ms, application-code: 65ms)
+ GET / 200 in 64ms (next.js: 11ms, application-code: 53ms)
+ GET / 200 in 79ms (next.js: 3ms, application-code: 76ms)
+✓ Compiled in 426ms
+✓ Compiled in 159ms
+✓ Compiled in 39ms
+[browser] Uncaught ReferenceError: setVozOk is not defined
+    at PanelMilo.useEffect (components/app/PanelMilo.tsx:90:5)
+    at AppCelular (components/app/AppCelular.tsx:110:23)
+    at Page (app\page.tsx:5:10)
+  88 |
+  89 |   useEffect(() => {
+> 90 |     setVozOk(!!crearReconocedor());
+     |     ^
+  91 |     // Al cerrar el panel: nada de micrófono abierto ni audio sonando por detrás.
+  92 |     return () => {
+  93 |       conversando.current = false;
+ GET /api/orquestar 200 in 473ms (next.js: 1.6ms, application-code: 471ms)
+ GET /api/orquestar 200 in 916ms (next.js: 11ms, application-code: 906ms)
+ GET /api/orquestar 200 in 30ms (next.js: 1.7ms, application-code: 28ms)
+ GET /api/orquestar 200 in 223ms (next.js: 5ms, application-code: 218ms)
+✓ Compiled in 53ms
+⚠ Fast Refresh had to perform a full reload due to a runtime error.
+ GET /api/cuenta 200 in 13ms (next.js: 1.2ms, application-code: 12ms)
+ GET /api/historial 200 in 11ms (next.js: 1.1ms, application-code: 10ms)
+ GET /api/tasas 200 in 45ms (next.js: 1.5ms, application-code: 44ms)
+ GET /api/cuenta 200 in 30ms (next.js: 3ms, application-code: 27ms)
+ GET /api/historial 200 in 21ms (next.js: 1.8ms, application-code: 19ms)
+ GET /api/tasas 200 in 27ms (next.js: 1.7ms, application-code: 25ms)
+ POST /api/plan 200 in 55ms (next.js: 1.6ms, application-code: 53ms)
+ GET / 200 in 139ms (next.js: 14ms, application-code: 125ms)
+⚠ Fast Refresh had to perform a full reload due to a runtime error.
+ GET /api/tasas 200 in 33ms (next.js: 1.4ms, application-code: 32ms)
+ GET /api/historial 200 in 104ms (next.js: 2ms, application-code: 102ms)
+ GET /api/cuenta 200 in 24ms (next.js: 1.4ms, application-code: 23ms)
+ GET / 200 in 125ms (next.js: 1.4ms, application-code: 124ms)
+ GET /api/historial 200 in 32ms (next.js: 1.5ms, application-code: 30ms)
+ GET /api/tasas 200 in 21ms (next.js: 2.0ms, application-code: 19ms)
+ GET /api/cuenta 200 in 13ms (next.js: 2ms, application-code: 11ms)
+ GET /api/tasas 200 in 45ms (next.js: 1.5ms, application-code: 44ms)
+ GET /api/cuenta 200 in 39ms (next.js: 1.5ms, application-code: 38ms)
+ GET /api/historial 200 in 34ms (next.js: 1.4ms, application-code: 32ms)
+ POST /api/plan 200 in 25ms (next.js: 1.9ms, application-code: 23ms)
+ GET /api/tasas 200 in 32ms (next.js: 1.0ms, application-code: 31ms)
+ GET /api/cuenta 200 in 17ms (next.js: 1.2ms, application-code: 16ms)
+ GET /api/historial 200 in 10ms (next.js: 1.6ms, application-code: 8ms)
+ GET /api/cuenta 200 in 28ms (next.js: 1.2ms, application-code: 27ms)
+ GET /api/historial 200 in 21ms (next.js: 1.9ms, application-code: 19ms)
+ GET /api/tasas 200 in 13ms (next.js: 1.4ms, application-code: 12ms)
+ POST /api/plan 200 in 47ms (next.js: 1.8ms, application-code: 45ms)
+ GET /api/cuenta 200 in 32ms (next.js: 1.2ms, application-code: 31ms)
+ GET /api/historial 200 in 22ms (next.js: 1.7ms, application-code: 20ms)
+ GET /api/tasas 200 in 10ms (next.js: 1.3ms, application-code: 9ms)
+ GET /api/orquestar 200 in 33ms (next.js: 1.7ms, application-code: 31ms)
+[browser] Uncaught ReferenceError: setVozOk is not defined
+    at PanelMilo.useEffect (components/app/PanelMilo.tsx:90:5)
+    at AppCelular (components/app/AppCelular.tsx:110:23)
+    at Page (app\page.tsx:5:10)
+  88 |
+  89 |   useEffect(() => {
+> 90 |     setVozOk(!!crearReconocedor());
+     |     ^
+  91 |     // Al cerrar el panel: nada de micrófono abierto ni audio sonando por detrás.
+  92 |     return () => {
+  93 |       conversando.current = false;
+ GET /api/orquestar 200 in 27ms (next.js: 1.5ms, application-code: 26ms)
+✓ Compiled in 32ms
+⚠ Fast Refresh had to perform a full reload due to a runtime error.
+ GET / 200 in 74ms (next.js: 2ms, application-code: 72ms)
+ GET /api/cuenta 200 in 46ms (next.js: 1.4ms, application-code: 44ms)
+ GET /api/historial 200 in 40ms (next.js: 1.3ms, application-code: 39ms)
+ GET /api/tasas 200 in 26ms (next.js: 1.2ms, application-code: 25ms)
+ POST /api/plan 200 in 20ms (next.js: 1.5ms, application-code: 18ms)
+ GET /api/cuenta 200 in 39ms (next.js: 1.9ms, application-code: 37ms)
+ GET /api/historial 200 in 30ms (next.js: 1.7ms, application-code: 29ms)
+ GET /api/tasas 200 in 21ms (next.js: 1.6ms, application-code: 20ms)
+✓ Compiled in 29ms
+✓ Compiled in 27ms
+✓ Compiled in 43ms
+✓ Compiled in 26ms
+ GET /api/voz?momento=recorrido&texto=Cu%e1nto+me+llega+si+cambio+quinientos+d%f3lares 200 in 2.2s (next.js: 6ms, application-code: 2.2s)
+ GET /api/voz?momento=recorrido&texto=Cu%e1nto+me+llega+si+cambio+quinientos+d%f3lares 200 in 1477ms (next.js: 3ms, application-code: 1474ms)
+ POST /api/escuchar 200 in 644ms (next.js: 59ms, application-code: 586ms)

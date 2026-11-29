@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { responder, SUGERENCIAS, type AccionId, type ContextoChat, type Respuesta } from "@/lib/agente-chat";
 import type { EventoOrquestado } from "@/lib/orquestador";
+import { POR_QUE_NO_OIGO, useEscucha } from "@/components/milo/useEscucha";
 import type { ResultadoPlan } from "@/lib/plan";
 import type { CuentaBelo } from "@/lib/puertos/tipos";
 import type { HistorialDatos, Superpuesta, Tab } from "./pantallas";
@@ -35,40 +36,22 @@ const OPCIONES: { ico: NombreIco; t: string; q: string }[] = [
   { ico: "cerdito", t: "Alcancías", q: "alcancías" },
 ];
 
-// Reconocimiento de voz del navegador (Chrome y Safari lo tienen; si no, se avisa y se usa el chat).
-type Reconocedor = { lang: string; interimResults: boolean; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; onerror: ((e: { error?: string }) => void) | null; start: () => void; stop: () => void };
-
-/** Por qué no se pudo oír, en palabras de persona. El navegador lo dice con códigos. */
-const POR_QUE_NO_OIGO: Record<string, string> = {
-  "not-allowed": "No tengo permiso para usar el micrófono. Actívalo en el candado de la barra de direcciones.",
-  "service-not-allowed": "No tengo permiso para usar el micrófono. Actívalo en el candado de la barra de direcciones.",
-  "no-speech": "No alcancé a oír nada. Prueba otra vez y habla cerca del micrófono.",
-  "audio-capture": "No encuentro un micrófono conectado.",
-  // «network» casi nunca es la conexión: este navegador no llega al servicio que transcribe la voz.
-  // Pasa en Brave y en los Chromium sin las claves de Google.
-  network: "Este navegador no me deja oírte. Funciona en Chrome o Edge; mientras tanto, escríbeme.",
-  aborted: "Se cortó la grabación. Prueba otra vez.",
-};
-function crearReconocedor(): Reconocedor | null {
-  if (typeof window === "undefined") return null;
-  const w = window as unknown as { SpeechRecognition?: new () => Reconocedor; webkitSpeechRecognition?: new () => Reconocedor };
-  const C = w.SpeechRecognition ?? w.webkitSpeechRecognition;
-  return C ? new C() : null;
-}
+// El oído vive en useEscucha: graba con MediaRecorder y transcribe con Whisper en el servidor.
+// Antes se usaba el reconocimiento del navegador, que solo existe en Chrome y Edge y falla en Brave.
 
 export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver }: Props) {
   const [modo, setModo] = useState<Modo>("inicio");
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
   const [texto, setTexto] = useState("");
-  const [escuchando, setEscuchando] = useState(false);
   /** Milo está diciendo algo en voz alta. Mientras tanto se le puede interrumpir. */
   const [hablando, setHablando] = useState(false);
   /** Pensando la respuesta: el hueco entre que la persona calla y Milo contesta. */
   const [pensando, setPensando] = useState(false);
-  const [vozOk, setVozOk] = useState(true);
   const [ultima, setUltima] = useState<Respuesta | null>(null);
   const fin = useRef<HTMLDivElement>(null);
-  const rec = useRef<Reconocedor | null>(null);
+  // El oído: graba y transcribe con Whisper. Funciona en cualquier navegador, no solo Chrome y Edge.
+  const oido = useEscucha();
+  const escuchando = oido.escuchando;
   /** Mientras esté en true, Milo vuelve a escuchar solo después de cada respuesta. Se apaga al salir o al tocar el micrófono. */
   const conversando = useRef(false);
   /** El audio que Milo está diciendo ahora, para poder cortarlo si la persona lo interrumpe. */
@@ -104,13 +87,14 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
   }, []);
 
   useEffect(() => {
-    setVozOk(!!crearReconocedor());
     // Al cerrar el panel: nada de micrófono abierto ni audio sonando por detrás.
     return () => {
       conversando.current = false;
-      rec.current?.stop();
+      oido.soltar();
       window.speechSynthesis.cancel();
     };
+    // Solo al desmontar: `oido.soltar` es estable y volver a correr esto cerraría el micrófono en uso.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const hablarEnVoz = (t: string) => {
@@ -218,7 +202,7 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
     }
     if (escuchando) {
       conversando.current = false;
-      rec.current?.stop();
+      oido.parar();
       return;
     }
     conversando.current = true;
@@ -232,42 +216,31 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
     else irA(id === "dinero" ? "dinero" : "inicio");
   };
 
-  const escuchar = () => {
-    const r = crearReconocedor();
-    // Solo Chrome y Edge tienen reconocimiento de voz. En los demás, a escribir.
-    if (!r) { setVozOk(false); return; }
-    rec.current = r;
-    r.lang = "es-CO";
-    r.interimResults = false;
-    // `preguntar` ya agrega lo dicho al hilo: aquí no se agrega de nuevo o sale dos veces.
-    r.onresult = (e) => { const t = e.results[0]?.[0]?.transcript ?? ""; if (t.trim()) preguntar(t, true); };
-    r.onend = () => setEscuchando(false);
-    r.onerror = (e) => {
-      setEscuchando(false);
-      const codigo = e?.error ?? "";
-      // Un silencio no es un fallo: en una conversación seguida, Milo simplemente sigue esperando.
-      if (codigo === "no-speech" && conversando.current) {
-        escuchar();
-        return;
-      }
-      conversando.current = false;
-      // Sin esto el botón se apaga y nadie sabe por qué: lo más común es que falte el permiso.
-      setMensajes((m) => [...m, { de: "milo", texto: POR_QUE_NO_OIGO[codigo] ?? "No pude oírte. Prueba otra vez o escríbeme." }]);
-      setModo("escribir");
-    };
-    setEscuchando(true);
-    try {
-      r.start();
-    } catch {
-      // Ya estaba escuchando: no es un error que valga contarle a nadie.
-      setEscuchando(false);
+  /** Abre el micrófono, espera a que la persona termine de hablar y le pasa lo dicho a Milo. */
+  const escuchar = async () => {
+    const r = await oido.escuchar();
+
+    if (r.texto) {
+      preguntar(r.texto, true);
+      return;
     }
+
+    // Un silencio no es un fallo: en una conversación seguida, Milo simplemente vuelve a esperar.
+    if (r.fallo === "nada-que-oir" && conversando.current) {
+      escuchar();
+      return;
+    }
+
+    conversando.current = false;
+    // Sin esto el botón se apaga y nadie sabe por qué: lo más común es que falte el permiso.
+    setMensajes((m) => [...m, { de: "milo", texto: POR_QUE_NO_OIGO[r.fallo ?? "no-pude-oir"] }]);
+    setModo("escribir");
   };
 
   const volver = () => {
     // Salir corta la conversación: ni micrófono abierto ni audio sonando de fondo.
     conversando.current = false;
-    rec.current?.stop();
+    oido.soltar();
     window.speechSynthesis.cancel();
     setModo("inicio");
   };
@@ -351,22 +324,30 @@ export function PanelMilo({ plan, cuenta, historial, cerrar, abrirPlan, irA, ver
       {modo === "hablar" && (
         <div className="cel-hoja-cuerpo p-voz">
           <h2 className="p-t">
-            {escuchando ? "Te escucho…" : pensando ? "Miro las cifras…" : hablando ? "Hablando" : ultima ? "Toca para seguir" : "Un momento…"}
+            {escuchando
+              ? "Te escucho…"
+              : oido.transcribiendo
+                ? "Entendiendo…"
+                : pensando
+                  ? "Miro las cifras…"
+                  : hablando
+                    ? "Hablando"
+                    : ultima
+                      ? "Toca para seguir"
+                      : "Un momento…"}
           </h2>
           <button
             className={`p-mic ${escuchando ? "on" : ""} ${hablando ? "cortable" : ""}`}
             onClick={alternarMicrofono}
             aria-label={hablando ? "Interrumpir a Milo" : escuchando ? "Dejar de hablar" : "Hablar con Milo"}
-            disabled={!vozOk}
+            disabled={oido.transcribiendo}
           >
             <span className="p-ondas" />
             <Ico n="microfono" tam={46} />
           </button>
-          {!vozOk && <p className="b-gris" style={{ textAlign: "center" }}>Este navegador no deja usar la voz. Escribe o usa las opciones.</p>}
-          {vozOk && !escuchando && !ultima && (
+          {!escuchando && !oido.transcribiendo && !ultima && (
             <p className="b-gris" style={{ textAlign: "center" }}>
-              La primera vez el navegador pide permiso para el micrófono. Oírte solo funciona en Chrome y Edge;
-              en otros navegadores, escríbeme.
+              La primera vez el navegador pide permiso para el micrófono.
             </p>
           )}
           {escuchando && (
