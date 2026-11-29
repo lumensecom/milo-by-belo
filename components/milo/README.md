@@ -75,6 +75,8 @@ milo.resolverAprobacion(); // cuando belo confirma o la persona rechaza
 
 ## Ver la demo sin la app
 
+Solo en el repo de coordinación (`milo/demo.html`, que lee los clips de `milo/assets/`). En el repo del producto, Milo se ve en la app (`npm run dev`).
+
 ```bash
 cd milo
 npx serve .        # o: python -m http.server 8080
@@ -87,8 +89,11 @@ Cada `.mp4` tiene **alfa apilado**: arriba Milo a color, abajo su silueta en bla
 
 Agregar un clip nuevo (de Google Flow, fondo gris liso, 9:16; prompts en [prompts-flow.md](prompts-flow.md)):
 
-1. Sacar los cuadros: `ffmpeg -t 4 -i clip.mp4 -vf fps=24 w/<nombre>/rgb/%04d.png`
-2. Borrar el fondo: `python herramientas/matte.py isnet-general-use w/<nombre>/rgb w/<nombre>/a` (necesita `pip install "rembg[cpu]"`)
-3. Recortar y limpiar el borde gris: `python herramientas/prep.py w <nombres...>` (incluye **todos** los clips para que el encuadre sea igual en todos)
-4. Armar el MP4 apilado (ancho 480) y su versión `-reversa` con ffmpeg (`vstack` del color y la silueta; `-vf reverse`).
-5. Agregar el estado en `ESTADOS` de `milo-player.js`.
+Los scripts están en `herramientas/` (repo de coordinación) y en `tools/` (repo del producto). Son los mismos.
+
+1. Sacar los cuadros a 720×1280: `ffmpeg -i clip.mp4 -vf "fps=24,scale=720:1280" w/<nombre>/rgb/%04d.png`
+2. Borrar el fondo: `python herramientas/matte.py isnet-general-use w/<nombre>/rgb w/<nombre>/a` (necesita `pip install "rembg[cpu]" scipy`)
+3. Dejar el interior opaco: `python herramientas/solido.py . <nombres...>`. **No saltarse este paso:** rembg deja la panza crema transparente en algunos cuadros, y sobre blanco no se nota.
+4. Recortar y limpiar el borde gris: `python herramientas/prep.py . <nombres...>`. Incluye **todos** los clips para que el encuadre sea igual en todos; hoy da 720×1142 desde (0,0). Si sale más grande, algo (confeti, una cámara que se acerca) se sale del cuadro: hay que recortar ese clip y no agrandar el de todos.
+5. Armar el MP4 apilado (ancho 480) con ffmpeg (`vstack` del color y la silueta). Si es una reacción, también la versión `-reversa` (`-vf reverse`). Si es un loop que no arranca en la pose neutra, se arma de ida y vuelta (`split`, `reverse`, `concat`).
+6. Revisar sobre **fondo oscuro**, no blanco, y agregar el estado en `ESTADOS` de `milo-player.js`.
