@@ -32,6 +32,8 @@ export const PROHIBIDO = new RegExp(
     "te aseguro",
     "sin riesgo",
     "rendimiento (?:fijo|seguro)",
+    // Explicar por qué Belo cobra lo que cobra: Milo no lo sabe y no es suyo decirlo.
+    "(?:cubre|cubren|para cubrir|se debe a|es por)[^.]{0,40}(?:servicio|operaci[oó]n|riesgo|plataforma)",
     // R10: asesoría de impuestos o de inversión.
     "renta ex[eé]nta",
     "evit(?:ar|a|es) (?:pagar )?impuestos",

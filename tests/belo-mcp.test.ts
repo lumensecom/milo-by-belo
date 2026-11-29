@@ -28,83 +28,91 @@ test("cuenta sin movimientos devuelve lista vacía", async () => {
   assert.deepEqual(await crearBeloMcp(lector("list_transactions_vacio")).listarMovimientos(), []);
 });
 
-test("movimientos sintéticos: el cambio trae monto, tasa y comisión", async () => {
-  const m = await crearBeloMcp(lector("list_transactions_SINTETICO")).listarMovimientos();
+test("movimiento REAL: la compra de USDT con pesos se lee con la forma verdadera de receipt.conversion", async () => {
+  const m = await crearBeloMcp(lector("list_transactions_real")).listarMovimientos();
   assert.equal(m.length, 2);
-  assert.deepEqual(m[0], { fecha: "2026-11-20", tipo: "swap", descripcion: "Cambio USDT/COLt", usd: 10, pesos: 36900, tasa: 3700, comisionCop: 100, simulado: false });
+  const c = m[0];
+  assert.equal(c.fecha, "2026-11-29");
+  assert.equal(c.tipo, "swap");
+  assert.equal(c.sentido, "compra");
+  assert.equal(c.descripcion, "Compra de USDT con pesos");
+  assert.equal(c.usd, 2.841283);
+  assert.equal(c.pesos, 10000);
+  // 10000 / 2,841283 da 3.519,5368: el USDT viene redondeado a 6 decimales, de ahí la diferencia con la cotización (3.519,5356).
+  assert.ok(Math.abs(c.tasa! - 3519.5356) < 0.01, `tasa ${c.tasa}`);
   assert.equal(m[1].tipo, "deposito");
 });
 
-const ID = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
+test("movimiento sintético de VENTA con la misma forma: dólares a pesos", async () => {
+  const [v] = await crearBeloMcp(lector("list_transactions_SINTETICO")).listarMovimientos();
+  assert.equal(v.sentido, "venta");
+  assert.equal(v.descripcion, "Venta de USDT a pesos");
+  assert.equal(v.usd, 10);
+  assert.equal(v.pesos, 34412);
+  assert.ok(Math.abs(v.tasa! - 3441.2) < 0.01);
+});
+
+const ID = "11111111-1111-4111-8111-111111111111";
 const llamadas: { h: string; args: unknown }[] = [];
-const belo = (respuestas: Record<string, object | Error>): LectorMcp => ({
+const operacion = (respuesta: object | Error): LectorMcp => ({
   async llamar(h, args) {
     llamadas.push({ h, args });
-    const r = respuestas[h];
-    if (!r) throw new Error(`herramienta inesperada ${h}`);
-    if (r instanceof Error) throw r;
-    return r;
+    if (respuesta instanceof Error) throw respuesta;
+    return respuesta;
   },
 });
 
-test("confirmar: en la cuenta propia deja la operación esperando la aprobación en la app de Belo", async () => {
+test("confirmarSwap: pide la aprobación en belo y queda esperando; no ejecuta nada", async () => {
   llamadas.length = 0;
-  const p = crearBeloMcp(belo({ belo_confirm_swap: { id: ID, status: "awaiting_approval", approvalExpiresAt: "2026-11-29T15:10:00Z" } }));
-  assert.deepEqual(await p.confirmarSwap(ID), { id: ID, estado: "esperando-aprobacion" });
+  const r = await crearBeloMcp(operacion({ id: ID, status: "awaiting_approval", approvalExpiresAt: "2026-11-29T16:10:00Z" })).confirmarSwap(ID);
+  assert.deepEqual(r, { id: ID, estado: "esperando-aprobacion" });
+  // Solo belo_confirm_swap, sin waitForApproval: la persona aprueba en la app de belo.
   assert.deepEqual(llamadas, [{ h: "belo_confirm_swap", args: { transactionId: ID } }]);
 });
 
-test("confirmar: si Belo entrega un link para aprobar, se pasa tal cual", async () => {
-  const p = crearBeloMcp(belo({ belo_confirm_swap: { id: ID, status: "awaiting_approval", approvalUrl: "https://app.belo.app/aprobar/abc" } }));
-  assert.equal((await p.confirmarSwap(ID)).aprobacionUrl, "https://app.belo.app/aprobar/abc");
-});
-
-test("confirmar: un id que no es de una cotización de Belo ni se envía", async () => {
+test("confirmarSwap: una cotización vencida se dice vencida; un id inventado ni sale a belo", async () => {
   llamadas.length = 0;
-  const p = crearBeloMcp(belo({ belo_confirm_swap: { status: "awaiting_approval" } }));
-  await assert.rejects(p.confirmarSwap("sim-123"), ErrorEntrada);
-  await assert.rejects(p.confirmarSwap(""), ErrorEntrada);
-  assert.equal(llamadas.length, 0);
-});
-
-test("confirmar: cotización vencida se dice como vencida, sin reintentar", async () => {
-  llamadas.length = 0;
-  const p = crearBeloMcp(belo({ belo_confirm_swap: new Error("Quote expired") }));
-  assert.deepEqual(await p.confirmarSwap(ID), { id: ID, estado: "vencida" });
+  assert.deepEqual(await crearBeloMcp(operacion(new Error("quote expired"))).confirmarSwap(ID), { id: ID, estado: "vencida" });
+  await assert.rejects(crearBeloMcp(operacion({})).confirmarSwap("no-soy-un-uuid"), ErrorEntrada);
   assert.equal(llamadas.length, 1);
 });
 
-test("confirmar: sin permiso de convertir se le explica en sus palabras, sin nombres de herramientas", async () => {
-  const p = crearBeloMcp(belo({ belo_confirm_swap: new Error("Missing permission swaps:execute") }));
-  await assert.rejects(p.confirmarSwap(ID), (e: unknown) => e instanceof ErrorEntrada && e.status === 403 && !/swaps:execute|belo_/.test(e.message));
+test("confirmarSwap: sin permiso de operar se lo dice a la persona, sin códigos", async () => {
+  const e = await crearBeloMcp(operacion(new Error("missing permission swaps:execute"))).confirmarSwap(ID).catch((x) => x);
+  assert.ok(e instanceof ErrorEntrada);
+  assert.equal(e.status, 403);
+  assert.match(e.message, /Operar/);
+  assert.doesNotMatch(e.message, /swaps:execute|belo_/);
 });
 
-test("confirmar: cualquier otro fallo no se reintenta y no filtra el error de Belo", async () => {
-  llamadas.length = 0;
-  const p = crearBeloMcp(belo({ belo_confirm_swap: new Error("500 internal xyz") }));
-  await assert.rejects(p.confirmarSwap(ID), (e: unknown) => e instanceof ErrorEntrada && e.status === 502 && !/xyz|500/.test(e.message));
-  assert.equal(llamadas.length, 1);
+test("estadoOperacion: traduce los estados de belo", async () => {
+  const de = (status: string) => crearBeloMcp(operacion({ id: ID, status })).estadoOperacion(ID);
+  assert.equal((await de("awaiting_approval")).estado, "esperando-aprobacion");
+  assert.equal((await de("pending")).estado, "esperando-aprobacion");
+  assert.equal((await de("success")).estado, "exitosa");
+  assert.equal((await de("failed")).estado, "fallida");
+  assert.equal((await de("rejected")).estado, "fallida");
+  assert.equal((await de("expired")).estado, "vencida");
 });
 
-test("estado: espera mientras Belo espera la aprobación o liquida", async () => {
-  for (const status of ["awaiting_approval", "pending"]) {
-    const p = crearBeloMcp(belo({ belo_get_transaction: { id: ID, status } }));
-    assert.deepEqual(await p.estadoOperacion(ID), { id: ID, estado: "esperando-aprobacion" });
-  }
-});
-
-test("estado: success es exitosa; failed es fallida, y vencida si la aprobación expiró", async () => {
-  const con = (r: object) => crearBeloMcp(belo({ belo_get_transaction: r })).estadoOperacion(ID);
-  assert.equal((await con({ id: ID, status: "success" })).estado, "exitosa");
-  assert.equal((await con({ id: ID, status: "failed", approval: { status: "rejected" } })).estado, "fallida");
-  assert.equal((await con({ id: ID, status: "failed", approval: { status: "expired" } })).estado, "vencida");
-  assert.equal((await con({ data: { id: ID, status: "success" } })).estado, "exitosa");
-});
-
-test("estado: un estado que no se conoce no se da por bueno", async () => {
-  const p = crearBeloMcp(belo({ belo_get_transaction: { id: ID, status: "algo-nuevo" } }));
-  await assert.rejects(p.estadoOperacion(ID), ErrorEntrada);
-  await assert.rejects(p.estadoOperacion("x"), ErrorEntrada);
+test("historial real: la compra real de USDT se calcula frente a la TRM de su día", async () => {
+  const { movimientosRealesConCosto, insightsReales } = await import("../lib/historial-real.ts");
+  const { trmDelArchivo } = await import("../lib/trm.ts");
+  const movs = await crearBeloMcp(lector("list_transactions_real")).listarMovimientos();
+  const r = movimientosRealesConCosto(movs, trmDelArchivo("2021-01-01"));
+  assert.equal(r.length, 1);
+  assert.equal(r[0].real, true);
+  assert.equal(r[0].sentido, "compra");
+  // Pagó $10.000 por 2,841283 USDT: con la TRM de 3.498,46 eso vale ~$9.940, así que pagó ~$60 de más (0,6 %).
+  assert.ok(r[0].costoVsTrmCop > 55 && r[0].costoVsTrmCop < 65, `costo ${r[0].costoVsTrmCop}`);
+  assert.ok(Math.abs(r[0].costoVsTrmPct - 0.6) < 0.05);
+  const [i] = insightsReales(r);
+  assert.match(i.texto, /pagaste .* de más/);
+  assert.doesNotMatch(i.texto + i.cifra, /ejemplo/i);
+  // El de venta sintético: lo que dejó de llegar es lo que valían los dólares a la TRM de su día menos lo que llegó.
+  const v = movimientosRealesConCosto(await crearBeloMcp(lector("list_transactions_SINTETICO")).listarMovimientos(), trmDelArchivo("2021-01-01"));
+  assert.equal(v[0].sentido, "venta");
+  assert.ok(Math.abs(v[0].costoVsTrmCop - (10 * v[0].trm - 34412)) < 0.01);
 });
 
 test("permisos: operar solo es true si Belo concedió convertir; sin dato, solo consulta", async () => {

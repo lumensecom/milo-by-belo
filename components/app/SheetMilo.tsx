@@ -12,6 +12,7 @@ import type { CotizacionSwap } from "@/lib/puertos/tipos";
 import type { ResultadoPlan } from "@/lib/plan";
 import { MiloZona } from "./MiloSlot";
 import { Chip, Icono, Num } from "./ui";
+import type { Hecho } from "./pantallas";
 
 export type Params = { pagoUsd: number; gastosCop: number; impuestosPct: number; topeUsd: number };
 
@@ -21,7 +22,9 @@ interface Props {
   /** Para abrir directo en el recibo cuando el pago ya se repartió. */
   pasoInicial?: number;
   /** Avisa que la persona aprobó, para que el resto de la app lo refleje. */
-  alAprobar?: (hecho: { usd: number; pesos: number; impuestosUsd: number; hora: string }) => void;
+  alAprobar?: (hecho: Hecho) => void;
+  /** El cambio ya aprobado, si lo hay: el recibo se arma con lo aprobado, no con el plan. */
+  hecho?: Hecho | null;
   plan: ResultadoPlan | null;
   params: Params;
   setParams: (f: (p: Params) => Params) => void;
@@ -29,7 +32,7 @@ interface Props {
   cerrar: () => void;
 }
 
-export function SheetMilo({ plan, params, setParams, setOperar, cerrar, pasoInicial = 0, alAprobar, saldoUsd = null }: Props) {
+export function SheetMilo({ plan, params, setParams, setOperar, cerrar, pasoInicial = 0, alAprobar, hecho = null, saldoUsd = null }: Props) {
   const [paso, setPaso] = useState(pasoInicial);
   const [confirmoTope, setConfirmoTope] = useState(false);
   const [cot, setCot] = useState<CotizacionSwap | null>(null);
@@ -98,10 +101,12 @@ export function SheetMilo({ plan, params, setParams, setOperar, cerrar, pasoInic
       if (enviada.estado === "vencida") throw new Error("La cotización venció. Pide una nueva.");
       // La operación se sigue con el id que devuelve Belo (puede ser distinto al de la cotización).
       const idOperacion: string = enviada.id ?? cot.id;
-      for (let i = 0; i < 90; i++) {
-        await new Promise((ok) => setTimeout(ok, 800));
+      // En la cuenta real, la persona aprueba a mano en la app de Belo (con su código): se espera hasta unos 15 minutos.
+      const real = cot.origen === "mcp";
+      for (let i = 0; i < (real ? 450 : 90); i++) {
+        await new Promise((ok) => setTimeout(ok, real ? 2000 : 800));
         const s = await (await fetch(`/api/confirmar?id=${encodeURIComponent(idOperacion)}`)).json();
-        if (s.estado === "exitosa") { setFase("aprobado"); alAprobar?.({ usd: d?.usdAhora ?? 0, pesos, impuestosUsd: d?.plan.impuestosUsd ?? 0, hora: new Date().toISOString() }); return; }
+        if (s.estado === "exitosa") { setFase("aprobado"); alAprobar?.({ usd: d?.usdAhora ?? 0, pesos, impuestosUsd: d?.plan.impuestosUsd ?? 0, hora: new Date().toISOString(), tasa: tasaMostrada, costoCop: costo, costoPct: d && d.usdAhora > 0 && trm > 0 ? (costo / (d.usdAhora * trm)) * 100 : 0 }); return; }
         if (s.estado === "fallida" || s.estado === "vencida") throw new Error("Belo no aprobó la operación.");
       }
       throw new Error("Se acabó el tiempo esperando tu aprobación en Belo.");
@@ -135,6 +140,28 @@ export function SheetMilo({ plan, params, setParams, setOperar, cerrar, pasoInic
   const verFichaNueva = () => { setFichaNueva(tasaActual); setVence(new Date(Date.now() + 15 * 60_000).toISOString()); setAhora(Date.now()); };
 
   // Qué dice y qué cara pone Milo.
+  // El recibo muestra lo que SE APROBÓ (la ficha aceptada), no el plan: si la guardia de precio mostró una ficha nueva, el recibo lleva esos números.
+  const rb = plan?.recibo ?? null;
+  const rec = rb
+    ? hecho?.tasa != null && hecho.costoCop != null && hecho.costoPct != null
+      ? {
+          usd: hecho.usd,
+          pesos: hecho.pesos,
+          tasa: hecho.tasa,
+          costoCop: hecho.costoCop,
+          costoPct: hecho.costoPct,
+          // Lo que habría llegado por la peor ruta no depende del precio de belo: se compara lo aprobado con eso.
+          frente: rb.frenteAPeorRuta ? { nombre: rb.frenteAPeorRuta.nombre, diferenciaCop: hecho.pesos - (rb.pesos - rb.frenteAPeorRuta.diferenciaCop) } : null,
+          detalle: [
+            `Cambiaste ${usd(hecho.usd)} a pesos por Belo (simulado).`,
+            `Recibiste ${cop(hecho.pesos)}, a ${tasa(hecho.tasa)} por dólar.`,
+            `La TRM de hoy es ${tasa(rb.trm)}: frente a la TRM, este cambio te costó ${cop(hecho.costoCop)} (${pct(hecho.costoPct, 1)}).`,
+            ...(rb.texto.split("\n").filter((l) => l.startsWith("Por qué:") || l.startsWith("Quién lo aprobó:"))),
+          ].join("\n"),
+        }
+      : { usd: rb.usd, pesos: rb.pesos, tasa: rb.tasaEfectiva, costoCop: rb.costoVsTrmCop, costoPct: rb.costoVsTrmPct, frente: rb.frenteAPeorRuta, detalle: rb.texto }
+    : null;
+
   let estado: EstadoMilo = "hablando";
   let momento = voz("plan", { cifra: d ? `Se queda en dólares el ${pct(d.plan.quedaEnDolaresPct, 0)}` : undefined, texto: d ? `De ${usd(d.plan.pagoUsd)}: ${usd(d.plan.aPesosUsd)} a pesos, ${usd(d.plan.impuestosUsd)} para impuestos y ${usd(d.plan.libresUsd)} libres.` : undefined });
   let quien = "Cambio de dólares";
@@ -146,7 +173,7 @@ export function SheetMilo({ plan, params, setParams, setOperar, cerrar, pasoInic
     else if (!link.vigente && cot) { estado = "alerta"; sticker = ["Link", "vencido"]; momento = voz("link-vencido"); }
     else if (frenado) { estado = "alerta"; quien = "Alertas"; momento = voz("deriva", { texto: deriva.texto, cifra: `${pct(Math.abs(deriva.derivaPct), 1)} menos que en la ficha` }); }
   } else if (paso === 2) {
-    estado = "impuestos"; momento = voz("recibo", { cifra: plan?.recibo ? `${pct(plan.recibo.costoVsTrmPct, 2)} frente a la TRM` : undefined });
+    estado = "impuestos"; momento = voz("recibo", { cifra: rec ? `${pct(rec.costoPct, 2)} frente a la TRM` : undefined });
   }
 
   return (
@@ -218,7 +245,7 @@ export function SheetMilo({ plan, params, setParams, setOperar, cerrar, pasoInic
                   <section className="cel-card alerta">
                     <span className="cel-et" style={{ color: "var(--c-rojo)" }}>Guardia de precio</span>
                     <h3>Milo se detuvo</h3>
-                    <p>{deriva.texto}</p>
+                    <p>Bajó {pct(Math.abs(deriva.derivaPct), 1)} desde la ficha y mi límite es {String(UMBRAL_DERIVA_PCT).replace(".", ",")} %.</p>
                     <button className="cel-btn" onClick={verFichaNueva}>Ver la ficha nueva</button>
                   </section>
                 )}
@@ -230,22 +257,22 @@ export function SheetMilo({ plan, params, setParams, setOperar, cerrar, pasoInic
                     <div className="cel-linea"><span>Tasa</span><b>{tasa(tasaMostrada)}</b></div>
                     <div className="cel-linea"><span>Frente a la TRM ({tasa(trm)})</span><b style={{ color: "var(--c-rojo)" }}>−{cop(costo)} ({pct((costo / (d.usdAhora * trm)) * 100, 2)})</b></div>
                     <div className="cel-linea"><span>Sale de</span><b>tu saldo en dólares</b></div>
-                    {fase === "aprobado" ? <div className="cel-linea"><span>Estado</span><b>Aprobada</b></div> : <div className="cel-linea"><span>El link vence en</span><span className={`cel-cuenta ${link.segundos < 180 ? "poco" : ""}`}>{mm}:{ss}</span></div>}
+                    {fase === "aprobado" ? <div className="cel-linea"><span>Estado</span><b>Aprobada</b></div> : <div className="cel-linea"><span>{cot.origen === "mcp" ? "La cotización vence en" : "El link vence en"}</span><span className={`cel-cuenta ${link.segundos < 180 ? "poco" : ""}`}>{mm}:{ss}</span></div>}
                   </div>
                   {errAprob && <p style={{ color: "var(--c-rojo)", fontWeight: 600 }}>{errAprob}</p>}
-                  {!link.vigente ? (
+                  {!link.vigente && fase === "esperando" ? (
                     <button className="cel-btn" onClick={nuevaCot}>Pedir otra cotización</button>
                   ) : fase === "esperando" ? (
                     <div className="cel-btns">
-                      <button className="cel-btn" onClick={aprobar} disabled={frenado}>Aprobar en Belo {cot.origen === "mcp" ? "" : "(simulado)"}</button>
-                      <button className="cel-btn fantasma" onClick={() => setBaja(true)} disabled={baja}>Demo: simular que el precio baja 1 %</button>
+                      <button className="cel-btn" onClick={aprobar} disabled={frenado}>{cot.origen === "mcp" ? "Pedir aprobación en Belo" : "Aprobar en Belo (simulado)"}</button>
+                      <button className="cel-btn fantasma" onClick={() => setBaja(true)} disabled={baja}>Demo: simular baja de 1 %</button>
                     </div>
                   ) : fase === "aprobando" ? (
-                    <div className="cel-fila" style={{ justifyContent: "flex-start", gap: 12 }}><span className="cel-gira" />Esperando tu aprobación en Belo…</div>
+                    <div className="cel-fila" style={{ justifyContent: "flex-start", gap: 12 }}><span className="cel-gira" />{cot.origen === "mcp" ? "Abre la app de Belo y aprueba el cambio con tu código." : "Esperando tu aprobación en Belo…"}</div>
                   ) : (
                     <button className="cel-btn" onClick={() => ver(2)}>Ver el recibo explicado</button>
                   )}
-                  <p className="cel-nota">Milo no aprueba: eso es tuyo, en Belo. La ficha vence a los 15 minutos.</p>
+                  <p className="cel-nota">Milo no aprueba: eso es tuyo, en Belo. {cot.origen === "mcp" ? "La cotización dura poco: si vence, pido otra." : "La ficha vence a los 15 minutos."}</p>
                 </section>
               </>
             )}
@@ -258,24 +285,24 @@ export function SheetMilo({ plan, params, setParams, setOperar, cerrar, pasoInic
               <>
                 <section className="cel-card morada">
                   <span className="cel-et">Te llegaron</span>
-                  <Num valor={plan.recibo.pesos} formato={cop} className="cel-num" />
-                  <div className="cel-fila"><Chip>{usd(plan.recibo.usd)} cambiados</Chip><Chip>{pct(plan.recibo.costoVsTrmPct, 2)} bajo la TRM</Chip></div>
+                  <Num valor={rec!.pesos} formato={cop} className="cel-num" />
+                  <div className="cel-fila"><Chip>{usd(rec!.usd)} cambiados</Chip><Chip>{pct(rec!.costoPct, 2)} bajo la TRM</Chip></div>
                 </section>
                 <section className="cel-card cel-resumen">
                   <div className="cel-fila"><span className="cel-et">Lo esencial</span><Chip tono="ambar">{cot?.origen === "mcp" ? "Cotización de Belo" : "Simulado"}</Chip></div>
                   <div>
-                    <div className="cel-linea"><span>Cambiaste</span><b>{usd(plan.recibo.usd)}</b></div>
-                    <div className="cel-linea"><span>A este precio</span><b>{tasa(plan.recibo.tasaEfectiva)}</b></div>
-                    <div className="cel-linea"><span>Costo frente a la TRM</span><b style={{ color: "var(--c-rojo)" }}>−{cop(plan.recibo.costoVsTrmCop)} ({pct(plan.recibo.costoVsTrmPct, 1)})</b></div>
-                    {plan.recibo.frenteAPeorRuta && plan.recibo.frenteAPeorRuta.diferenciaCop > 0 && (
-                      <div className="cel-linea"><span>Frente a {plan.recibo.frenteAPeorRuta.nombre}</span><b className="ahorro">+{cop(plan.recibo.frenteAPeorRuta.diferenciaCop)}</b></div>
+                    <div className="cel-linea"><span>Cambiaste</span><b>{usd(rec!.usd)}</b></div>
+                    <div className="cel-linea"><span>A este precio</span><b>{tasa(rec!.tasa)}</b></div>
+                    <div className="cel-linea"><span>Costo frente a la TRM</span><b style={{ color: "var(--c-rojo)" }}>−{cop(rec!.costoCop)} ({pct(rec!.costoPct, 1)})</b></div>
+                    {rec!.frente && rec!.frente.diferenciaCop > 0 && (
+                      <div className="cel-linea"><span>Frente a {rec!.frente.nombre}</span><b className="ahorro">+{cop(rec!.frente.diferenciaCop)}</b></div>
                     )}
                     {d && d.plan.impuestosUsd > 0 && <div className="cel-linea"><span>Apartado para impuestos</span><b>{usd(d.plan.impuestosUsd)}</b></div>}
                     <div className="cel-linea"><span>De este pago te quedan</span><b>{usd(Math.max(0, plan.recibo.usdQueQuedan))}</b></div>
                   </div>
                   <details className="cel-detalle">
                     <summary>Ver el detalle</summary>
-                    <p>{plan.recibo.texto}</p>
+                    <p>{rec!.detalle}</p>
                   </details>
                 </section>
               </>

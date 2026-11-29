@@ -1,7 +1,7 @@
 // PuertoBelo con el MCP REAL de Belo. ← AQUÍ ENCHUFA SANTIAGO D.
 //
-// Estado: leerCuenta, listarMovimientos y cotizarSwap LEEN el MCP real. confirmarSwap deja la operación «esperando aprobación» en Belo
-// y estadoOperacion la sigue; solo funcionan si la persona concedió convertir (swaps:execute), y la aprobación la da ella en su app. Autenticación: login con Belo en el navegador (belo-oauth.ts, rutas /api/belo/*), o BELO_MCP_TOKEN (bearer) puesto a mano.
+// Estado: leerCuenta y listarMovimientos LEEN el MCP real (solo consulta). cotizarSwap, confirmarSwap y estadoOperacion siguen NoImplementado
+// hasta que la persona autorice una cotización con montos chicos. Autenticación: login con Belo en el navegador (belo-oauth.ts, rutas /api/belo/*), o BELO_MCP_TOKEN (bearer) puesto a mano.
 //
 // Qué hay que saber (docs/belo/referencia_belo-mcp.md):
 //  - URL del MCP: https://b2b.belo.app/mcp, por HTTP con OAuth. El cliente se registra solo: no hay client ID ni secreto.
@@ -24,7 +24,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { crearProveedor, estaConectado, NoConectado, puedeOperar, scopesConcedidos, URL_MCP } from "./belo-oauth.ts";
 import { UnauthorizedError } from "@modelcontextprotocol/sdk/client/auth.js";
-import { ErrorEntrada, type Alcancia, type CotizacionSwap, type CuentaBelo, type EstadoOperacion, type MovimientoBelo, type PuertoBelo, type Saldo } from "./tipos.ts";
+import { ErrorEntrada, type EstadoOperacion, type Alcancia, type CotizacionSwap, type CuentaBelo, type MovimientoBelo, type PuertoBelo, type Saldo } from "./tipos.ts";
 
 export const URL_MCP_BELO = URL_MCP;
 
@@ -119,28 +119,47 @@ export function mapearCuenta(balances: { data?: Fila[] }, vaults: { data?: Fila[
 
 const TIPOS: Record<string, MovimientoBelo["tipo"]> = { swap: "swap", deposit: "deposito", transfer: "transferencia" };
 
-export function mapearMovimiento(t: Fila): MovimientoBelo {
-  const tipo = TIPOS[t.type] ?? "otro";
-  const conv = t.receipt?.conversion;
-  const m: MovimientoBelo = {
-    fecha: String(t.createdAt ?? "").slice(0, 10),
-    tipo,
-    descripcion: tipo === "swap" ? `Cambio ${t.metadata?.pairCode ?? ""}`.trim() : String(t.type ?? "movimiento"),
-    simulado: false,
-  };
-  if (tipo === "swap") {
-    // El detalle exacto de receipt.conversion no está verificado con datos reales: se leen solo los campos que vengan.
-    m.usd = num(conv?.fromAmount) ?? num(t.amount);
-    m.pesos = num(conv?.toAmount);
-    m.tasa = num(conv?.price);
-    m.comisionCop = num(t.receipt?.fee);
-  }
-  return m;
+/** El estado de belo (`status`) en los de la app. awaiting_approval y pending siguen esperando; success y failed son finales. */
+export function estadoDe(status: unknown): EstadoOperacion {
+  const s = String(status ?? "").toLowerCase();
+  if (s === "success") return "exitosa";
+  if (s.includes("expir")) return "vencida";
+  if (s === "failed" || s.includes("reject") || s.includes("cancel") || s.includes("declin")) return "fallida";
+  return "esperando-aprobacion";
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-/** Los estados de una operación en Belo, en los de Milo. «pending» es que la persona ya aprobó y Belo la está liquidando. */
-const ESTADOS: Record<string, EstadoOperacion> = { awaiting_approval: "esperando-aprobacion", pending: "esperando-aprobacion", success: "exitosa", failed: "fallida" };
+function idValido(id: string) {
+  if (!UUID.test(id)) throw new ErrorEntrada("Esa operación no existe.", 404);
+}
+
+export function mapearMovimiento(t: Fila): MovimientoBelo {
+  const tipo = TIPOS[t.type] ?? "otro";
+  const m: MovimientoBelo = { fecha: String(t.createdAt ?? "").slice(0, 10), tipo, descripcion: String(t.type ?? "movimiento"), simulado: false };
+  if (tipo !== "swap") return m;
+  // Forma real de receipt.conversion (verificada el 29-nov-2026): { pairCode, type, price, baseAmount, quoteAmount }.
+  // Los montos van por el PAR: baseAmount está en la primera moneda del par y quoteAmount en la segunda, y `type` es relativo a la base.
+  // El `price` viene en unidades de la segunda moneda por cada una de la primera: en COLt/USDT es USDT por peso, no pesos por dólar.
+  const conv = t.receipt?.conversion;
+  const [base, quote] = String(conv?.pairCode ?? "").split("/");
+  const b = num(conv?.baseAmount);
+  const q = num(conv?.quoteAmount);
+  const esUsdtCop = (base === "USDT" && quote === "COLt") || (base === "COLt" && quote === "USDT");
+  if (!conv || b === undefined || q === undefined || !esUsdtCop) {
+    m.descripcion = `Cambio ${conv?.pairCode ?? ""}`.trim();
+    return m;
+  }
+  const usd = base === "USDT" ? b : q;
+  const pesos = base === "USDT" ? q : b;
+  const vendioUsdt = (base === "USDT" && conv.type === "SELL") || (base === "COLt" && conv.type === "BUY");
+  m.usd = usd;
+  m.pesos = pesos;
+  if (usd > 0) m.tasa = pesos / usd;
+  m.sentido = vendioUsdt ? "venta" : "compra";
+  m.descripcion = vendioUsdt ? "Venta de USDT a pesos" : "Compra de USDT con pesos";
+  m.comisionCop = num(t.receipt?.fee);
+  return m;
+}
 
 export function crearBeloMcp(lector: LectorMcp = lectorReal()): PuertoBelo {
   return {
@@ -180,40 +199,35 @@ export function crearBeloMcp(lector: LectorMcp = lectorReal()): PuertoBelo {
       if (Math.abs(dolares * tasa - recibe) > Math.max(2, recibe * 0.01)) throw new ErrorEntrada("La cotización de Belo no cuadra. Intenta de nuevo.", 502);
       return { id: String(q.id), par: "USDT/COLt", tipo: "SELL", usd: dolares, recibeCop: recibe, tasa, comisionCop: null, venceEn: String(q.expiresAt), origen: "mcp" };
     },
+    /**
+     * belo_confirm_swap NO ejecuta nada: deja la operación «esperando aprobación» y Belo le manda una notificación a la persona,
+     * que la aprueba (o rechaza) en su app con el código del correo. Milo no tiene cómo aprobar. Después se sigue con estadoOperacion.
+     * Solo se llama cuando la persona toca el botón de pedir la aprobación.
+     */
     async confirmarSwap(id: string) {
-      // Esto es lo único que puede mover plata de verdad, y aun así no mueve nada solo: Belo deja la operación «esperando
-      // aprobación» y la persona la aprueba en su app. Un id que no es de una cotización de Belo ni se envía. Nunca se reintenta
-      // a ciegas: si falla, se lee el estado antes de volver a pedir (lo dice la referencia de Belo).
-      if (!UUID.test(id)) throw new ErrorEntrada("Esa cotización no existe. Pide una nueva.", 400);
-      let r: Fila;
+      idValido(id);
       try {
-        r = (await lector.llamar("belo_confirm_swap", { transactionId: id })) as Fila;
+        const r = (await lector.llamar("belo_confirm_swap", { transactionId: id })) as Fila;
+        return { id: String(r.id ?? id), estado: estadoDe(r.status) };
       } catch (e) {
         if (e instanceof NoConectado) throw e;
         const motivo = e instanceof Error ? e.message : "";
-        if (/expir/i.test(motivo)) return { id, estado: "vencida" as const };
-        if (/permission|scope|forbidden|unauthori[sz]ed|swaps:execute/i.test(motivo)) {
-          throw new ErrorEntrada("Tu conexión con Belo es solo de consulta. Vuelve a conectarla y autoriza los cambios.", 403);
-        }
-        throw new ErrorEntrada("Belo no pudo dejar la operación lista. Revisa tu app antes de intentar de nuevo.", 502);
+        if (/expir/i.test(motivo)) return { id, estado: "vencida" as EstadoOperacion };
+        if (/permission|permiso|scope|forbidden/i.test(motivo)) throw new ErrorEntrada("Milo no tiene permiso para pedir cambios. Reconecta tu cuenta y activa «Operar».", 403);
+        throw new ErrorEntrada("Belo no pudo recibir el pedido. Intenta de nuevo.", 502);
       }
-      const url = Object.entries(r ?? {}).find(([k, v]) => /url|link/i.test(k) && typeof v === "string" && v.startsWith("https://"))?.[1] as string | undefined;
-      return { id: String(r?.id ?? id), estado: "esperando-aprobacion" as const, ...(url ? { aprobacionUrl: url } : {}) };
     },
+    /** En qué va la operación: awaiting_approval y pending esperan; success y failed son finales. */
     async estadoOperacion(id: string) {
-      if (!UUID.test(id)) throw new ErrorEntrada("Esa operación no existe.", 404);
-      let r: Fila;
+      idValido(id);
       try {
-        r = (await lector.llamar("belo_get_transaction", { transactionId: id })) as Fila;
+        const r = (await lector.llamar("belo_get_transaction", { transactionId: id })) as Fila;
+        return { id: String(r.id ?? id), estado: estadoDe(r.status) };
       } catch (e) {
         if (e instanceof NoConectado) throw e;
-        throw new ErrorEntrada("No pude leer cómo va la operación. Míralo en tu app de Belo.", 502);
+        if (e instanceof Error && /not.?found|no existe/i.test(e.message)) throw new ErrorEntrada("No encuentro esa operación.", 404);
+        throw new ErrorEntrada("Belo no me dio el estado en este momento. Intenta de nuevo.", 502);
       }
-      const t: Fila = r?.data && !r.status ? r.data : r;
-      const estado = ESTADOS[String(t?.status)];
-      if (!estado) throw new ErrorEntrada("Belo respondió algo que no entiendo. Míralo en tu app.", 502);
-      // Una aprobación que expiró no es una operación que falló: es una que nunca corrió.
-      return { id, estado: estado === "fallida" && t.approval?.status === "expired" ? ("vencida" as const) : estado };
     },
   };
 }

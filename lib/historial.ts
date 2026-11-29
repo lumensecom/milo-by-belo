@@ -4,6 +4,8 @@
 // de EJEMPLO (los montos están inventados). La TRM de cada fecha y la cuenta de cuánto costó son reales.
 import { cotizar, rutasDeEjemplo } from "../agents/decision/src/rutas.ts";
 import { trmDelArchivo, trmVigente } from "./trm.ts";
+import type { PuntoTrm } from "../agents/decision/src/tipos.ts";
+import type { MovimientoBelo } from "./puertos/tipos.ts";
 
 export interface Movimiento {
   fecha: string;
@@ -14,6 +16,9 @@ export interface Movimiento {
   pesos: number;
   costoVsTrmCop: number;
   costoVsTrmPct: number;
+  /** true si es un cambio de la cuenta real de belo; si no, es de ejemplo. */
+  real?: boolean;
+  sentido?: "venta" | "compra";
 }
 
 export interface Insight {

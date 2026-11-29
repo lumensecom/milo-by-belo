@@ -5,6 +5,7 @@ import { mensajePrediccion } from "../mensaje-prediccion.ts";
 import { evaluarModelo } from "../prediccion/evaluar.ts";
 import { getPrediccion } from "../prediccion/index.ts";
 import { insightsDe } from "../historial.ts";
+import { insightsReales } from "../historial-real.ts";
 import type { Agente, ContextoAgentes, EventoMilo } from "./tipos.ts";
 
 const fechaLarga = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("es-CO", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
@@ -127,10 +128,13 @@ export const historial: Agente = {
     if (!c.movimientosConCosto) {
       return { eventos: [], nota: "Falta el detalle de cada cambio en el MCP: sin él no calculo lo que costaron." };
     }
-    return insightsDe(c.movimientosConCosto).map<EventoMilo>((i) => ({
+    // Con cambios reales de la cuenta no se dice «ejemplo»; con los de demostración, siempre (regla 13).
+    const real = c.movimientosConCosto.some((m) => m.real);
+    const insights = real ? insightsReales(c.movimientosConCosto) : insightsDe(c.movimientosConCosto);
+    return insights.map<EventoMilo>((i) => ({
       agente: "cambio",
       tipo: "explica",
-      mensaje: `${i.titulo}: ${i.texto} Son datos de ejemplo.`,
+      mensaje: `${i.titulo}: ${i.texto}${real ? "" : " Son datos de ejemplo."}`,
       cifra: i.cifra,
     }));
   },

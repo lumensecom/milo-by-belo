@@ -10,3 +10,4 @@ agents/decision/node_modules
 AGENTS.md
 dev-server.log
 .belo-oauth.json
+.env*.local

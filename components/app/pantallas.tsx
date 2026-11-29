@@ -19,7 +19,7 @@ import { MiloBoton, MiloMini } from "./MiloSlot";
 import { Ico, type NombreIco } from "./iconos";
 import { Chip, Icono, Num } from "./ui";
 
-export type HistorialDatos = { aviso: string; movimientos: Movimiento[]; insights: Insight[] };
+export type HistorialDatos = { aviso: string; real?: boolean; movimientos: Movimiento[]; insights: Insight[] };
 export type Tab = "inicio" | "dinero" | "tarjetas";
 export type Superpuesta = "alcancias" | "historial" | "confianza" | "agentes" | null;
 
@@ -29,6 +29,10 @@ export interface Hecho {
   pesos: number;
   impuestosUsd: number;
   hora: string;
+  /** Lo que se aprobó de verdad: el precio de la ficha aceptada (puede ser distinto al del plan si la guardia de precio mostró una ficha nueva). */
+  tasa?: number;
+  costoCop?: number;
+  costoPct?: number;
 }
 
 export interface Datos {
@@ -120,7 +124,7 @@ export function Inicio({ plan, cuenta, historial, tasas, oculto, setOculto, abri
       <div className="b-carrusel" role="list">
         <button className="b-promo" role="listitem" onClick={() => aviso("Las recompensas se activan en la app de Belo.")}><span className="b-emo"><Ico n="regalo" tam={46} /></span><div><b>Hasta 10 % en USDT</b><span>Tu saldo en USDT te da recompensas extra. Parte es un bono de campaña.</span></div><Icono n="flecha" tam={18} /></button>
         <button className="b-promo" role="listitem" onClick={() => aviso("Las recompensas se activan en la app de Belo.")}><span className="b-emo"><Ico n="oro" tam={46} /></span><div><b>Oro en cada movimiento</b><span>Invita amigos, envía al exterior y gana recompensas.</span></div><Icono n="flecha" tam={18} /></button>
-        {primero && <button className="b-promo" role="listitem" onClick={() => ver("historial")}><span className="b-emo"><Ico n="lupa" tam={46} /></span><div><b>{primero.titulo}</b><span>{primero.cifra} · datos de ejemplo</span></div><Icono n="flecha" tam={18} /></button>}
+        {primero && <button className="b-promo" role="listitem" onClick={() => ver("historial")}><span className="b-emo"><Ico n="lupa" tam={46} /></span><div><b>{primero.titulo}</b><span>{primero.cifra}{historial?.real ? "" : " · datos de ejemplo"}</span></div><Icono n="flecha" tam={18} /></button>}
       </div>
 
       <SeccionTitulo t="Atajos" mas="Ver más" onMas={abrirMas} />
@@ -238,7 +242,7 @@ export function Historial({ historial }: Datos) {
   return (
     <>
       <h1>Lo que no veías <Chip tono="morado">Nuevo</Chip></h1>
-      <section className="cel-card"><div className="cel-fila" style={{ alignItems: "flex-start" }}><Chip tono="ambar">Datos de ejemplo</Chip><span className="cel-nota" style={{ flex: 1 }}>{historial.aviso}</span></div></section>
+      <section className="cel-card"><div className="cel-fila" style={{ alignItems: "flex-start" }}><Chip tono={historial.real ? "menta" : "ambar"}>{historial.real ? "Tu cuenta real" : "Datos de ejemplo"}</Chip><span className="cel-nota" style={{ flex: 1 }}>{historial.aviso}</span></div></section>
       {historial.insights.map((i) => (
         <section key={i.id} className="cel-card">
           <span className="cel-et">{i.titulo}</span>
